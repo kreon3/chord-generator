@@ -190,3 +190,24 @@ test('random style still uses every allowed chord', () => {
     for (let n = 0; n < 500; n++) E.generateProgression('minor', 4, { style: 'random', includeDim: false, rng }).forEach(d => seen.add(d));
     assert.deepEqual([...seen].sort(), [0, 2, 3, 4, 5, 6]);
 });
+
+// ---------- per-string frequencies ----------
+test('string frequencies: open C chord is C3 E3 G3 C4 E4', () => {
+    const c = chordIn('C', 'C');
+    const hz = plain(c.stringFreqs).map(f => f === null ? null : Math.round(f * 100) / 100);
+    assert.deepEqual(hz, [null, 130.81, 164.81, 196, 261.63, 329.63]);
+});
+
+for (const key of ALL_KEYS) {
+    test(`${key}: string frequencies match the frets and the audio`, () => {
+        for (const c of E.getKeyInfo(key).chords) {
+            c.frets.forEach((f, s) => {
+                if (f === null) return assert.equal(c.stringFreqs[s], null);
+                const want = 440 * 2 ** (([40, 45, 50, 55, 59, 64][s] + f - 69) / 12);
+                assert.ok(Math.abs(c.stringFreqs[s] - want) < 1e-9, `${c.name} string ${s}`);
+                assert.ok(c.stringFreqs[s] >= 82 && c.stringFreqs[s] <= 660, `${c.name} out of guitar range`);
+            });
+            assert.deepEqual([...c.stringFreqs.filter(f => f !== null)], [...c.freqs], `${c.name}: what you see is what you hear`);
+        }
+    });
+}
