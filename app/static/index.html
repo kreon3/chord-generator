@@ -861,9 +861,54 @@
         .container > * { order: 10; }
         .container > h1, .container > .view-tabs { order: 0; }
         .container > .view-tabs { align-self: flex-start; }
-        .container > .control-section.songs-only { order: 1; }
-        body.view-songs .container > #songInfo { order: 2; margin: 0 0 10px; }
-        body.view-songs .container > #resultsContainer { order: 3; margin-top: 0; }
+        body.view-songs .container > #songInfo { margin: 0 0 10px; }
+        body.view-songs .container > #resultsContainer { margin-top: 0; }
+        /* Compact settings bar at the top: Playback, Display and Sound in about a fifth of the screen */
+        .container > .settings-bar { order: 1; }
+        .container > .control-section.progressions-only,
+        .container > .control-section.songs-only { order: 2; }
+        body.view-songs .container > #songInfo { order: 3; }
+        body.view-songs .container > #resultsContainer { order: 4; }
+        .settings-bar {
+            --control-h: 34px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 20px;
+            background: var(--panel);
+            border: 1px solid var(--line-soft);
+            border-radius: 12px;
+            padding: 8px 12px 10px;
+            margin-bottom: 12px;
+            min-width: 0;
+        }
+        .settings-group { min-width: 0; display: flex; align-items: flex-end; gap: 8px; flex: 0 1 auto; }
+        .sg-playback { flex: 1 1 100%; }
+        .settings-title {
+            flex: 0 0 auto;
+            align-self: center;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin: 0;
+        }
+        .sg-playback .settings-row { flex: 1 1 auto; }
+        .settings-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px; }
+        .settings-bar .field { gap: 2px; }
+        .settings-bar .field > label { font-size: 0.72rem; color: var(--muted); }
+        .settings-bar .toggle { font-size: 0.82rem; padding: 0 9px 0 6px; gap: 5px; }
+        .settings-bar .toggle input { width: 28px; height: 16px; }
+        .settings-bar .toggle input::before { width: 12px; height: 12px; }
+        .settings-bar .toggle input:checked::before { transform: translateX(12px); }
+        .settings-bar button { font-size: 0.9rem; padding: 0 14px; }
+        .settings-bar .play-btn { min-width: 92px; }
+        .settings-bar .tempo-field { width: 132px; }
+        .settings-bar .style-field { flex: 1 1 180px; max-width: 260px; }
+        .settings-bar .tone-select { flex: 1 1 150px; width: auto; min-width: 0; max-width: 220px; font-size: 0.85rem; }
+        .settings-bar .shortcut-hint { margin: 0 0 8px auto; font-size: 0.72rem; }
         .container > .control-section { min-width: 0; }
         .line-label {
             z-index: 2;
@@ -1026,6 +1071,16 @@
             .play-btn {
                 flex: 1 1 100%;
             }
+            .settings-bar { gap: 6px; padding: 6px 8px; }
+            .settings-group { flex: 1 1 100%; }
+            .settings-bar .settings-row { gap: 4px 6px; }
+            .settings-bar .play-btn { flex: 1 1 auto; min-width: 70px; }
+            .settings-bar .tempo-field { width: 128px; flex: 0 0 auto; }
+            .settings-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            .settings-bar .style-field { flex: 1 1 100%; max-width: none; }
+            .settings-bar .toggle { font-size: 0.78rem; padding: 0 7px 0 5px; }
+            .settings-bar .tone-select { flex: 1 1 120px; }
+            .settings-bar .shortcut-hint { display: none; }
             .tempo-field, .tone-field {
                 flex: 1 1 100%;
                 width: auto;
@@ -1157,45 +1212,42 @@
                 </div>
             </section>
 
-            <section class="control-section" aria-labelledby="playbackTitle">
-                <h2 class="section-title" id="playbackTitle">Playback</h2>
-                <div class="control-row">
-                    <button type="button" id="playBtn" class="play-btn" onclick="togglePlayback()">Play</button>
-                    <div class="field tempo-field">
-                        <label for="bpmInput">Tempo (BPM)</label>
-                        <div class="stepper">
-                            <button type="button" class="step-btn" data-for="bpmInput" data-step="-5" aria-label="Slower">−</button>
-                            <input type="number" id="bpmInput" min="30" max="300" value="120" inputmode="numeric">
-                            <button type="button" class="step-btn" data-for="bpmInput" data-step="5" aria-label="Faster">+</button>
+            <section class="settings-bar" aria-label="Playback, display and sound settings">
+                <div class="settings-group sg-playback" role="group" aria-labelledby="playbackTitle">
+                    <h2 class="settings-title" id="playbackTitle">Playback</h2>
+                    <div class="settings-row">
+                        <button type="button" id="playBtn" class="play-btn" onclick="togglePlayback()">Play</button>
+                        <div class="field tempo-field">
+                            <label for="bpmInput">Tempo (BPM)</label>
+                            <div class="stepper">
+                                <button type="button" class="step-btn" data-for="bpmInput" data-step="-5" aria-label="Slower">−</button>
+                                <input type="number" id="bpmInput" min="30" max="300" value="120" inputmode="numeric">
+                                <button type="button" class="step-btn" data-for="bpmInput" data-step="5" aria-label="Faster">+</button>
+                            </div>
                         </div>
+                        <div class="field style-field">
+                            <label for="playStyleInput">Play style</label>
+                            <select id="playStyleInput" onchange="setPlayStyle(this.value)"></select>
+                        </div>
+                        <label class="toggle progressions-only" title="Keep adding new progressions as you play"><input type="checkbox" id="infiniteLoopInput" checked> Infinite loop</label>
+                        <p class="shortcut-hint"><kbd>Space</kbd> play/pause<span class="progressions-only"> · <kbd>G</kbd> new chords</span></p>
                     </div>
-                    <div class="field style-field">
-                        <label for="playStyleInput">Play style</label>
-                        <select id="playStyleInput" onchange="setPlayStyle(this.value)"></select>
+                </div>
+                <div class="settings-group" role="group" aria-labelledby="displayTitle">
+                    <h2 class="settings-title" id="displayTitle">Display</h2>
+                    <div class="settings-row">
+                        <label class="toggle" title="Show chord names next to the Roman numerals"><input type="checkbox" id="showNamesInput" checked onchange="updateExistingDisplay()"> Names</label>
+                        <label class="toggle" title="Show the chord diagram and tab"><input type="checkbox" id="showDiagramInput" checked onchange="setDiagramVisible(this.checked)"> Diagram</label>
+                        <label class="toggle" title="Show each string's frequency in Hz under the chord diagram"><input type="checkbox" id="showFreqsInput" onchange="setShowFrequencies(this.checked)"> Hz</label>
+                        <label class="toggle songs-only" title="While a song plays, highlight each step of the strum or picking pattern and the string to play"><input type="checkbox" id="showPickingInput" checked onchange="setShowPicking(this.checked)"> Picking</label>
                     </div>
-                    <label class="toggle progressions-only"><input type="checkbox" id="infiniteLoopInput" checked> Infinite loop</label>
                 </div>
-                <p class="shortcut-hint"><kbd>Space</kbd> play/pause<span class="progressions-only"> · <kbd>G</kbd> new chords</span></p>
-            </section>
-
-            <section class="control-section" aria-labelledby="displayTitle">
-                <h2 class="section-title" id="displayTitle">Display</h2>
-                <div class="toggle-row display-toggles">
-                    <label class="toggle"><input type="checkbox" id="showNamesInput" checked onchange="updateExistingDisplay()"> Show names</label>
-                    <label class="toggle"><input type="checkbox" id="showDiagramInput" checked onchange="setDiagramVisible(this.checked)"> Show chord diagram</label>
-                    <label class="toggle" title="Show each string's frequency in Hz under the chord diagram"><input type="checkbox" id="showFreqsInput" onchange="setShowFrequencies(this.checked)"> Show frequencies</label>
-                    <label class="toggle songs-only" title="While a song plays, highlight each step of the strum or picking pattern and the string to play"><input type="checkbox" id="showPickingInput" checked onchange="setShowPicking(this.checked)"> Show picking as it plays</label>
-                </div>
-            </section>
-
-            <section class="control-section" aria-labelledby="soundTitle">
-                <h2 class="section-title" id="soundTitle">Sound</h2>
-                <div class="control-row">
-                    <label class="toggle"><input type="checkbox" id="playMetronomeInput" checked> Metronome click</label>
-                    <label class="toggle"><input type="checkbox" id="playChordsInput" checked> Guitar chords</label>
-                    <div class="field tone-field">
-                        <label for="toneInput">Tone</label>
-                        <select id="toneInput" onchange="saveTone(this.value)">
+                <div class="settings-group" role="group" aria-labelledby="soundTitle">
+                    <h2 class="settings-title" id="soundTitle">Sound</h2>
+                    <div class="settings-row">
+                        <label class="toggle" title="Metronome click on every beat"><input type="checkbox" id="playMetronomeInput" checked> Click</label>
+                        <label class="toggle" title="Play the guitar"><input type="checkbox" id="playChordsInput" checked> Guitar</label>
+                        <select id="toneInput" class="tone-select" aria-label="Guitar tone" title="Guitar tone" onchange="saveTone(this.value)">
                             <option value="acoustic">Acoustic (steel string)</option>
                             <option value="nylon">Classical (nylon)</option>
                             <option value="clean">Electric clean</option>
