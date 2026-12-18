@@ -16,11 +16,15 @@ A guitar chord progression trainer that runs entirely in the browser.
 
 ## Running locally
 
-There's no build step. Open `index.html` in a browser, or serve the folder:
+There's no build step. Open `index.html` in a browser, or use the Makefile (needs `python3`, `node` 18+ and `curl`):
 
-```sh
-python3 -m http.server
-```
+| Command | What it does |
+| --- | --- |
+| `make serve` | Runs a local test server at http://127.0.0.1:8000 (change with `PORT=9000`; use `HOST=0.0.0.0` to reach it from other devices on your network, like a phone) |
+| `make open` | Opens that address in your browser |
+| `make test` | Unit tests: every chord in all 24 keys has the right notes, spelling and a playable shape |
+| `make smoke` | Starts a temporary server, checks the app is served correctly, then stops it |
+| `make check` | Runs `test` and `smoke`. Run this before pushing |
 
 Excel export loads [SheetJS](https://sheetjs.com/) from a CDN, so it needs an internet connection. If it can't load, export falls back to a text file.
 

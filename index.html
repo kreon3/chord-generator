@@ -665,6 +665,8 @@
             return mode === 'minor' ? `minor:${seq.join(',')}` : seq.join(',');
         }
 
+        // ---------- End music theory engine ----------
+
         function populateKeySelect() {
             const select = document.getElementById('keyInput');
             const groups = [['Major keys', MAJOR_KEYS, ''], ['Minor keys', MINOR_KEYS, 'm']];
