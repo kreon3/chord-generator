@@ -13,6 +13,7 @@ A guitar chord progression trainer that runs entirely in the browser.
 - **Infinite loop mode.** Keeps generating new rows as you play, so you can practice changing chords without repeating yourself.
 - **Duplicate detection.** Rows that repeat an earlier progression are highlighted.
 - **Ratings.** Rate rows from 1 to 5 stars. Ratings are saved in your browser (localStorage) and can be downloaded as Excel (`.xlsx`) or plain text.
+- **Development stats.** A bar along the bottom shows how much Claude usage went into building the app: effective tokens, requests and sessions, read from `app/static/dev-stats.json` and updated with each pull request. Hover for the raw token breakdown; × hides it to a small "Dev stats" button. It's hidden when the page is opened as a local file.
 
 ## Project layout
 

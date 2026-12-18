@@ -473,6 +473,65 @@
             cursor: not-allowed;
         }
         
+        .dev-stats {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 6px 40px 6px 14px;
+            background: #1f2937;
+            color: #e5e7eb;
+            font-size: 0.82rem;
+        }
+        .dev-stats[hidden], .dev-stats-pill[hidden] {
+            display: none;
+        }
+        .dev-stats strong {
+            color: #fff;
+            font-weight: 700;
+        }
+        .dev-stats .dev-stats-label {
+            color: #9ca3af;
+        }
+        .dev-stats-close {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            color: #9ca3af;
+            padding: 2px 8px;
+            font-size: 1rem;
+            line-height: 1;
+        }
+        .dev-stats-close:hover {
+            background: transparent;
+            color: #fff;
+        }
+        .dev-stats-pill {
+            position: fixed;
+            right: 12px;
+            bottom: 12px;
+            z-index: 900;
+            background: #1f2937;
+            color: #e5e7eb;
+            font-size: 0.8rem;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+        .dev-stats-pill:hover {
+            background: #374151;
+        }
+        body.has-dev-stats {
+            padding-bottom: 48px;
+        }
+
         @media (max-width: 950px) {
             .app-layout {
                 flex-direction: column;
@@ -577,6 +636,16 @@
             </div>
         </div>
     </div>
+
+    <div class="dev-stats" id="devStats" hidden>
+        <span class="dev-stats-label">Built with Claude</span>
+        <span><strong id="devStatsTokens">–</strong> tokens</span>
+        <span><strong id="devStatsRequests">–</strong> requests</span>
+        <span><strong id="devStatsSessions">–</strong></span>
+        <span class="dev-stats-label" id="devStatsUpdated"></span>
+        <button class="dev-stats-close" type="button" aria-label="Hide development stats" onclick="setDevStatsOpen(false)">×</button>
+    </div>
+    <button class="dev-stats-pill" id="devStatsPill" type="button" hidden onclick="setDevStatsOpen(true)">Dev stats</button>
 
     <script>
         const STORAGE_KEY = 'saved_chord_ratings';
@@ -1618,6 +1687,74 @@
             if (chordTooltipEl) chordTooltipEl.classList.remove('visible');
         }
 
+        // ---------- Development stats bar (reads dev-stats.json) ----------
+        const DEV_STATS_KEY = 'show_dev_stats';
+        const TOKEN_WEIGHTS = { input: 1, cacheWrite: 2, cacheRead: 0.1, output: 5 };
+        let devStatsLoaded = false;
+
+        function effectiveTokens(t) {
+            return Object.entries(TOKEN_WEIGHTS).reduce((sum, [k, w]) => sum + (Number(t[k]) || 0) * w, 0);
+        }
+
+        function formatCount(n) {
+            if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+            if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+            return String(Math.round(n));
+        }
+
+        // Pure summary of the stats file, so it can be tested
+        function summarizeDevStats(data) {
+            const sessions = Array.isArray(data && data.sessions) ? data.sessions : [];
+            const raw = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 };
+            let requests = 0;
+            let updated = '';
+            sessions.forEach(s => {
+                requests += Number(s.requests) || 0;
+                Object.keys(raw).forEach(k => { raw[k] += Number(s.tokens && s.tokens[k]) || 0; });
+                if (s.updated && s.updated > updated) updated = s.updated;
+            });
+            return { sessions: sessions.length, requests, raw, effective: effectiveTokens(raw), updated };
+        }
+
+        function setDevStatsOpen(open) {
+            if (!devStatsLoaded) return;
+            document.getElementById('devStats').hidden = !open;
+            document.getElementById('devStatsPill').hidden = open;
+            document.body.classList.toggle('has-dev-stats', open);
+            try { localStorage.setItem(DEV_STATS_KEY, open ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+        }
+
+        async function loadDevStats() {
+            let data;
+            try {
+                const res = await fetch('dev-stats.json', { cache: 'no-cache' });
+                if (!res.ok) return;
+                data = await res.json();
+            } catch (e) {
+                return; // e.g. opened as a local file: no bar
+            }
+            const sum = summarizeDevStats(data);
+            if (sum.sessions === 0) return;
+
+            document.getElementById('devStatsTokens').textContent = formatCount(sum.effective);
+            document.getElementById('devStatsRequests').textContent = sum.requests.toLocaleString();
+            document.getElementById('devStatsSessions').textContent = `${sum.sessions} session${sum.sessions === 1 ? '' : 's'}`;
+            if (sum.updated) {
+                const d = new Date(sum.updated);
+                if (!isNaN(d)) document.getElementById('devStatsUpdated').textContent =
+                    `updated ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+            }
+            document.getElementById('devStats').title =
+                `Effective tokens weight each kind by cost (cache reads 0.1x, cache writes 2x, output 5x).\n` +
+                `Raw: ${formatCount(sum.raw.cacheRead)} cache reads, ${formatCount(sum.raw.cacheWrite)} cache writes, ` +
+                `${formatCount(sum.raw.output)} output, ${formatCount(sum.raw.input)} input.`;
+
+            devStatsLoaded = true;
+            let open = true;
+            try { open = localStorage.getItem(DEV_STATS_KEY) !== '0'; } catch (e) { /* storage unavailable */ }
+            setDevStatsOpen(open);
+        }
+
         // ---------- Show / hide the Current Chord panel ----------
         const SHOW_DIAGRAM_KEY = 'show_chord_diagram';
 
@@ -1754,6 +1891,7 @@
         // Initialize display and storage panel on page launch
         populateKeySelect();
         loadDiagramVisibility();
+        loadDevStats();
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
         if (!RATINGS_ENDPOINT) document.getElementById('submitRatingsBtn').style.display = 'none';
         updateSideRatingsPanel();

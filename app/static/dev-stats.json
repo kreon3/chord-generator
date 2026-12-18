@@ -1,0 +1,12 @@
+{
+  "about": "Claude usage spent developing this app, one entry per Claude session. Updated with every pull request (see CLAUDE.md). Effective tokens weight each kind by cost: input 1x, cache writes 2x, cache reads 0.1x, output 5x.",
+  "sessions": [
+    {
+      "started": "2026-12-18",
+      "updated": "2026-12-18T11:10:00-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, this stat bar",
+      "requests": 100,
+      "tokens": { "input": 234, "cacheWrite": 216059, "cacheRead": 22117805, "output": 81959 }
+    }
+  ]
+}
