@@ -6,12 +6,12 @@ A guitar chord progression trainer that runs entirely in the browser.
 
 ## What it does
 
-- **Random progressions in any key.** Pick from all 12 major keys and 12 (natural) minor keys. Progressions are shown as Roman numerals, with chord names if you want them (e.g. `I (C) ⋮ vi (Am) ⋮ IV (F) ⋮ V (G)`).
+- **Progressions in any key.** Pick from all 12 major keys and 12 (natural) minor keys. Progressions are shown as Roman numerals, with chord names if you want them (e.g. `I (C) ⋮ vi (Am) ⋮ IV (F) ⋮ V (G)`). *Style: Common moves* (default) starts on the home chord and follows chord changes found in real songs, such as V → I, ii → V and vi → IV, and never repeats a chord back to back. *Fully random* allows any chord in any order.
 - **Diminished chords optional.** Toggle *Include dim (°)* to allow vii° in major keys or ii° in minor keys.
 - **Chord diagrams.** The *Current Chord* panel shows a traditional chord box (finger dots, barres, open ○ and muted × strings, root notes in blue, note names under each string) next to the chord written as tab. It follows along during playback, and hovering any chord shows a small diagram. Common chords use open shapes; the rest use movable barre shapes. Untick *Show Chord Diagram* to hide the panel, for example to practice from memory. The setting is remembered.
-- **Playback.** Plays each chord for one 4/4 bar at your chosen tempo, with a metronome click and a strummed electric-guitar sound. The audio plays the same notes shown in the tab. Click anywhere on a row or chord to jump there.
+- **Playback.** Plays each chord for one 4/4 bar at your chosen tempo, with a metronome click and a strummed guitar in either an *Electric (crunch)* or *Clean* tone. The audio plays the same notes shown in the tab. Click anywhere on a row or chord to jump there. While a chord plays, the Current Chord panel shows the *Next* chord so you can get ready for the change. Keyboard: <kbd>Space</kbd> play/pause, <kbd>G</kbd> new chords.
 - **Infinite loop mode.** Keeps generating new rows as you play, so you can practice changing chords without repeating yourself.
-- **Duplicate detection.** Rows that repeat an earlier progression are highlighted.
+- **Duplicate detection.** Rows that repeat an earlier progression are marked "Same as row N".
 - **Ratings.** Rate rows from 1 to 5 stars. Ratings are saved in your browser (localStorage) and can be downloaded as Excel (`.xlsx`) or plain text.
 - **Development stats.** A bar along the bottom shows how much Claude usage went into building the app: effective tokens, requests and sessions, read from `app/static/dev-stats.json` and updated with each pull request. Hover for the raw token breakdown; × hides it to a small "Dev stats" button. It's hidden when the page is opened as a local file.
 
