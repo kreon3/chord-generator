@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T13:17:48-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views",
-      "requests": 298,
+      "updated": "2026-12-18T13:28:31-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios",
+      "requests": 311,
       "tokens": {
-        "input": 706,
-        "cacheWrite": 620063,
-        "cacheRead": 118921622,
-        "output": 297151
+        "input": 738,
+        "cacheWrite": 647451,
+        "cacheRead": 128458987,
+        "output": 315038
       },
       "snapshots": [
         {
@@ -110,6 +110,17 @@
             "cacheWrite": 620063,
             "cacheRead": 118921622,
             "output": 297151
+          }
+        },
+        {
+          "time": "2026-12-18T13:28:31-07:00",
+          "label": "Song arpeggios (#16)",
+          "requests": 311,
+          "tokens": {
+            "input": 738,
+            "cacheWrite": 647451,
+            "cacheRead": 128458987,
+            "output": 315038
           }
         }
       ]
