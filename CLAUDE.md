@@ -53,8 +53,16 @@ After opening (or updating) a pull request:
 
 ## Development stats bar
 
-`app/static/dev-stats.json` feeds the "Built with Claude" bar at the bottom of the app.
-With every pull request, update it with the current session's measured usage (requests and
-the four token counts, from the `explain-usage` skill's data): update this session's entry,
-or add a new entry at the start of a new session. Never estimate or invent the numbers; if
-the measured usage isn't available, leave the file unchanged and say so in the PR.
+`app/static/dev-stats.json` feeds the "Built with Claude" bar at the bottom of the app and, in
+dev mode (previews and local servers, not github.io), its hover chart of usage by request,
+hour and day. With every pull request:
+
+- Get the current session's measured usage (requests and the four token counts) from the
+  `explain-usage` skill's data. Never estimate or invent numbers; if it isn't available,
+  leave the file unchanged and say so in the PR.
+- Append a snapshot to this session's `snapshots` (or start a new session entry, with its real
+  `started` time, in a new session): `time` is the real current time from
+  `TZ=America/Denver date -Iseconds`, never a guess; `label` names the change, e.g.
+  "Usage chart (#11)"; `requests` and `tokens` are the running totals.
+- Set the session's `requests`, `tokens` and `updated` to the latest snapshot.
+  `tests/test_dev_stats.py` checks all of this.

@@ -1,17 +1,74 @@
 {
-  "about": "Claude usage spent developing this app, one entry per Claude session. Updated with every pull request (see CLAUDE.md). Effective tokens weight each kind by cost: input 1x, cache writes 2x, cache reads 0.1x, output 5x.",
+  "about": "Claude usage spent developing this app, one entry per Claude session. Each session keeps snapshots of its running total, taken at the real time of each pull request; the chart shows the change between snapshots. Effective tokens weight each kind by cost: input 1x, cache writes 2x, cache reads 0.1x, output 5x.",
   "sessions": [
     {
-      "started": "2026-12-18",
-      "updated": "2026-12-18T12:10:00-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls",
-      "requests": 178,
+      "started": "2026-12-18T09:36:00-07:00",
+      "updated": "2026-12-18T12:01:25-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart",
+      "requests": 196,
       "tokens": {
-        "input": 424,
-        "cacheWrite": 325154,
-        "cacheRead": 51041164,
-        "output": 149682
-      }
+        "input": 464,
+        "cacheWrite": 351901,
+        "cacheRead": 59000949,
+        "output": 168404
+      },
+      "snapshots": [
+        {
+          "time": "2026-12-18T11:09:56-07:00",
+          "label": "Chord fixes, 24 keys, tests, app layout, diagrams, previews, stats bar",
+          "requests": 100,
+          "tokens": {
+            "input": 234,
+            "cacheWrite": 216059,
+            "cacheRead": 22117805,
+            "output": 81959
+          }
+        },
+        {
+          "time": "2026-12-18T11:22:37-07:00",
+          "label": "Practice improvements (#8)",
+          "requests": 130,
+          "tokens": {
+            "input": 306,
+            "cacheWrite": 261191,
+            "cacheRead": 32391017,
+            "output": 112094
+          }
+        },
+        {
+          "time": "2026-12-18T11:46:43-07:00",
+          "label": "String frequencies (#9)",
+          "requests": 156,
+          "tokens": {
+            "input": 372,
+            "cacheWrite": 283497,
+            "cacheRead": 42153785,
+            "output": 126263
+          }
+        },
+        {
+          "time": "2026-12-18T11:55:33-07:00",
+          "label": "Touch-friendly controls (#10)",
+          "requests": 178,
+          "tokens": {
+            "input": 424,
+            "cacheWrite": 325154,
+            "cacheRead": 51041164,
+            "output": 149682
+          }
+        },
+        {
+          "time": "2026-12-18T12:01:25-07:00",
+          "label": "Usage chart (#11)",
+          "requests": 196,
+          "tokens": {
+            "input": 464,
+            "cacheWrite": 351901,
+            "cacheRead": 59000949,
+            "output": 168404
+          }
+        }
+      ]
     }
   ]
 }

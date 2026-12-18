@@ -15,7 +15,7 @@ A guitar chord progression trainer that runs entirely in the browser.
 - **Duplicate detection.** Rows that repeat an earlier progression are marked "Same as row N".
 - **Works on computers and phones.** Controls are grouped into Progression, Playback and Sound. Every field, switch and button is at least 44px tall, number boxes have − / + buttons, dropdowns use a consistent style, and keyboard users get a visible focus ring. On phones the controls stack into one column and the chord rows wrap, with larger rating stars.
 - **Ratings.** Rate rows from 1 to 5 stars. Ratings are saved in your browser (localStorage) and can be downloaded as Excel (`.xlsx`) or plain text.
-- **Development stats.** A bar along the bottom shows how much Claude usage went into building the app: effective tokens, requests and sessions, read from `app/static/dev-stats.json` and updated with each pull request. Hover for the raw token breakdown; × hides it to a small "Dev stats" button. It's hidden when the page is opened as a local file.
+- **Development stats.** A bar along the bottom shows how much Claude usage went into building the app: effective tokens, requests and sessions, read from `app/static/dev-stats.json` and updated with each pull request. In dev mode (PR previews and `make dev`, not the public GitHub Pages site), hover the bar, or tap it on a phone, for a chart of usage by request, by hour or by day. Usage is measured once per change, so the hour and day views spread each change evenly over the time it took. × hides the bar to a small "Dev stats" button.
 
 ## Project layout
 
