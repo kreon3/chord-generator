@@ -605,6 +605,11 @@
                     <input type="checkbox" id="showDiagramInput" checked onchange="setDiagramVisible(this.checked)">
                     <label for="showDiagramInput">Show Chord Diagram</label>
                 </div>
+
+                <div class="control-group checkbox-group">
+                    <input type="checkbox" id="showFreqsInput" onchange="setShowFrequencies(this.checked)">
+                    <label for="showFreqsInput" title="Show each string's frequency in Hz under the chord diagram">Show Frequencies</label>
+                </div>
                 
                 <div class="control-group">
                     <label for="chordsPerSeqInput">Chords/Row:</label>
@@ -861,6 +866,7 @@
                     frets,
                     rootPc: note.pc,
                     stringNotes: frets.map((f, s) => f === null ? null : pcName[(STRING_MIDI[s] + f) % 12]),
+                    stringFreqs: frets.map((f, s) => f === null ? null : 440 * Math.pow(2, (STRING_MIDI[s] + f - 69) / 12)),
                     tab: voicingToTab(frets),
                     freqs: voicingToFrequencies(frets)
                 };
@@ -1637,11 +1643,11 @@
         }
 
         // Traditional chord box: strings run top to bottom (low E on the left), frets left to right
-        function renderChordBox(chord, { showNotes = true } = {}) {
+        function renderChordBox(chord, { showNotes = true, showFreqs = false } = {}) {
             const m = chordDiagramModel(chord.frets, chord.rootPc);
             const SS = 26, FS = 32, L = 36, T = 40;
             const W = L + 5 * SS + 24;
-            const H = T + m.rows * FS + (showNotes ? 30 : 12);
+            const H = T + m.rows * FS + (showNotes ? 30 : 12) + (showFreqs ? 18 : 0);
             const svg = svgEl('svg', {
                 viewBox: `0 0 ${W} ${H}`, class: 'chord-box-svg', role: 'img',
                 'aria-label': `${chord.name} chord diagram`
@@ -1717,6 +1723,25 @@
                     }, note));
                 });
             }
+
+            if (showFreqs) {
+                const fy = T + m.rows * FS + (showNotes ? 38 : 20);
+                svg.appendChild(svgEl('text', {
+                    x: L - 15, y: fy, 'text-anchor': 'end', 'font-size': 10,
+                    'font-family': 'system-ui, sans-serif', fill: '#9ca3af'
+                }, 'Hz'));
+                chord.stringFreqs.forEach((hz, s) => {
+                    if (hz === null) return;
+                    const t = svgEl('text', {
+                        x: x(s), y: fy, 'text-anchor': 'middle', 'font-size': 10.5,
+                        'font-family': 'ui-monospace, Menlo, Consolas, monospace',
+                        fill: m.rootStrings[s] ? ROOT_COLOR : '#4b5563',
+                        'font-weight': m.rootStrings[s] ? 700 : 400
+                    }, String(Math.round(hz)));
+                    t.appendChild(svgEl('title', {}, `${chord.stringNotes[s]}: ${hz.toFixed(2)} Hz`));
+                    svg.appendChild(t);
+                });
+            }
             return svg;
         }
 
@@ -1757,7 +1782,10 @@
             return svg;
         }
 
+        let liveDiagramState = { chord: null, next: null };
+
         function updateLiveDiagram(chord, nextChord = null) {
+            liveDiagramState = { chord, next: nextChord };
             const nextEl = document.getElementById('liveNext');
             nextEl.hidden = !(chord && nextChord);
             if (chord && nextChord) {
@@ -1783,7 +1811,7 @@
 
             document.getElementById('liveChordName').textContent = chord.name;
             document.getElementById('liveDegree').textContent = chord.label;
-            body.appendChild(renderChordBox(chord));
+            body.appendChild(renderChordBox(chord, { showFreqs: document.getElementById('showFreqsInput').checked }));
             body.appendChild(renderTabStaff(chord));
             legend.hidden = false;
             panel.classList.add('active-glow');
@@ -1892,6 +1920,20 @@
             document.getElementById('diagramPanel').classList.toggle('hidden-by-user', !visible);
             document.getElementById('showDiagramInput').checked = visible;
             try { localStorage.setItem(SHOW_DIAGRAM_KEY, visible ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+        }
+
+        const SHOW_FREQS_KEY = 'show_string_frequencies';
+
+        function setShowFrequencies(on) {
+            document.getElementById('showFreqsInput').checked = on;
+            try { localStorage.setItem(SHOW_FREQS_KEY, on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+            updateLiveDiagram(liveDiagramState.chord, liveDiagramState.next);
+        }
+
+        function loadShowFrequencies() {
+            let on = false;
+            try { on = localStorage.getItem(SHOW_FREQS_KEY) === '1'; } catch (e) { /* storage unavailable */ }
+            document.getElementById('showFreqsInput').checked = on;
         }
 
         function loadDiagramVisibility() {
@@ -2032,6 +2074,7 @@
             }
         });
         loadDiagramVisibility();
+        loadShowFrequencies();
         loadDevStats();
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
         if (!RATINGS_ENDPOINT) document.getElementById('submitRatingsBtn').style.display = 'none';
