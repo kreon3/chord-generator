@@ -988,9 +988,12 @@
                     <label class="toggle"><input type="checkbox" id="playChordsInput" checked> Guitar chords</label>
                     <div class="field tone-field">
                         <label for="toneInput">Tone</label>
-                        <select id="toneInput">
-                            <option value="crunch">Electric (crunch)</option>
-                            <option value="clean">Clean</option>
+                        <select id="toneInput" onchange="saveTone(this.value)">
+                            <option value="acoustic">Acoustic (steel string)</option>
+                            <option value="nylon">Classical (nylon)</option>
+                            <option value="clean">Electric clean</option>
+                            <option value="overdrive">Electric overdrive</option>
+                            <option value="muted">Palm-muted (rhythm)</option>
                         </select>
                     </div>
                 </div>
@@ -1318,7 +1321,6 @@
         let currentBeatInMeasure = 0; 
         
         let audioCtx = null;
-        let distortionNode = null;
         let nextNoteTime = 0.0;
         let timerId = null;
 
@@ -1340,26 +1342,172 @@
             }
         }
 
-        function makeDistortionCurve(amount) {
-            const k = typeof amount === 'number' ? amount : 50;
-            const n_samples = 44100;
-            const curve = new Float32Array(n_samples);
-            const deg = Math.PI / 180;
-            for (let i = 0; i < n_samples; ++i) {
-                const x = (i * 2) / n_samples - 1;
-                curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
-            }
-            return curve;
+        // ---------- Guitar synth ----------
+        // Plucked-string model (Karplus-Strong): a short burst of noise circulates in a delay line
+        // one period long; a gentle averaging filter makes high overtones die faster, like a real string.
+        // Pure functions only, so tests can run them outside the browser.
+        const TONES = {
+            acoustic:  { t60: 3.2,  brightness: 0.64, pickPos: 0.13, exciteSoft: 0.05, strum: 0.018, level: 0.95, chain: 'acoustic' },
+            nylon:     { t60: 2.6,  brightness: 0.52, pickPos: 0.25, exciteSoft: 0.72, strum: 0.03,  level: 1.05, chain: 'nylon' },
+            clean:     { t60: 4.0,  brightness: 0.66, pickPos: 0.18, exciteSoft: 0.15, strum: 0.012, level: 0.9,  chain: 'clean' },
+            overdrive: { t60: 4.0,  brightness: 0.6,  pickPos: 0.2,  exciteSoft: 0.2,  strum: 0.01,  level: 0.55, chain: 'drive' },
+            muted:     { t60: 0.22, brightness: 0.52, pickPos: 0.15, exciteSoft: 0.45, strum: 0.008, level: 1.1,  chain: 'clean' }
+        };
+
+        function makeRng(seed) {
+            let x = (seed >>> 0) || 1;
+            return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
         }
+
+        // Returns { samples, rate } where samples are played at playbackRate = rate for an exact pitch.
+        function pluckSamples(sampleRate, freq, tone, seconds, seed = 1) {
+            const N = Math.max(2, Math.floor(sampleRate / freq));
+            const b = tone.brightness;                     // 0.5 = darkest, nearer 1 = brighter
+            const loopDelay = N + (1 - b);                 // the averaging filter adds (1 - b) samples
+            const generatedFreq = sampleRate / loopDelay;
+            const g = Math.pow(10, -3 / (tone.t60 * generatedFreq)); // loss per trip for the wanted T60
+            const len = Math.max(N + 2, Math.ceil(sampleRate * seconds));
+            const y = new Float32Array(len);
+            const rng = makeRng(seed);
+
+            // Excitation: noise, softened for warmer tones, with a pick-position comb notch
+            const ex = new Float32Array(N);
+            let lp = 0;
+            for (let i = 0; i < N; i++) {
+                lp = (1 - tone.exciteSoft) * (rng() * 2 - 1) + tone.exciteSoft * lp;
+                ex[i] = lp;
+            }
+            const pick = Math.max(1, Math.round(tone.pickPos * N));
+            let mean = 0;
+            for (let i = 0; i < N; i++) { y[i] = ex[i] - (i >= pick ? ex[i - pick] : 0); mean += y[i]; }
+            mean /= N;
+            let peak = 0;
+            for (let i = 0; i < N; i++) { y[i] -= mean; peak = Math.max(peak, Math.abs(y[i])); }
+            for (let i = 0; i < N; i++) y[i] /= peak || 1;
+
+            for (let n = N; n < len; n++) {
+                const prev = n - N - 1 >= 0 ? y[n - N - 1] : 0;
+                y[n] = g * (b * y[n - N] + (1 - b) * prev);
+            }
+            return { samples: y, rate: freq / generatedFreq };
+        }
+
+        // ---------- End guitar synth ----------
+
+        // ---------- Audio output ----------
+        let masterGain = null;
+        const toneChains = {};
+        const pluckCache = new Map();
 
         function initAudio() {
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                distortionNode = audioCtx.createWaveShaper();
-                distortionNode.curve = makeDistortionCurve(25); 
-                distortionNode.oversample = '4x';
-                distortionNode.connect(audioCtx.destination);
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.9;
+                masterGain.connect(audioCtx.destination);
             }
+        }
+
+        function softClipCurve(drive) {
+            const n = 2048, curve = new Float32Array(n), norm = Math.tanh(drive);
+            for (let i = 0; i < n; i++) {
+                const x = (i / (n - 1)) * 2 - 1;
+                curve[i] = Math.tanh(drive * x) / norm;
+            }
+            return curve;
+        }
+
+        // Each tone has its own "body" or "amp": filters that shape the raw strings
+        function buildChain(ctx, out, name) {
+            const nodes = [];
+            const add = node => { nodes.push(node); return node; };
+            const filter = (type, freq, gain = 0, Q = 0.8) => {
+                const f = ctx.createBiquadFilter();
+                f.type = type; f.frequency.value = freq; f.gain.value = gain; f.Q.value = Q;
+                return add(f);
+            };
+            const input = add(ctx.createGain());
+            if (name === 'acoustic') {           // steel-string flat-top: air and top resonances, sparkle
+                filter('highpass', 75, 0, 0.7);
+                filter('peaking', 105, 6, 1.2);
+                filter('peaking', 220, 3, 1.4);
+                filter('peaking', 2500, 2.5, 0.8);
+                filter('highshelf', 7000, -5);
+            } else if (name === 'nylon') {       // classical: round, warm, soft top end
+                filter('highpass', 70, 0, 0.7);
+                filter('peaking', 95, 5, 1.1);
+                filter('peaking', 400, 1.5, 1);
+                filter('lowpass', 4200, 0, 0.7);
+            } else if (name === 'clean') {       // clean amp: tight lows, slight mid presence
+                filter('highpass', 85, 0, 0.7);
+                filter('peaking', 900, 2, 0.9);
+                filter('lowpass', 6500, 0, 0.7);
+            } else if (name === 'drive') {       // overdriven amp into a speaker cabinet
+                filter('highpass', 100, 0, 0.7);
+                const pre = add(ctx.createGain()); pre.gain.value = 5;
+                const shaper = add(ctx.createWaveShaper()); shaper.curve = softClipCurve(2.5); shaper.oversample = '4x';
+                filter('peaking', 750, 3, 0.9);
+                filter('lowpass', 3800, 0, 0.9);
+                filter('lowpass', 5200, 0, 0.7);
+                const post = add(ctx.createGain()); post.gain.value = 0.2;
+            }
+            for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
+            nodes[nodes.length - 1].connect(out);
+            return input;
+        }
+
+        function getChainInput(ctx, out, name, cache) {
+            if (!cache[name]) cache[name] = buildChain(ctx, out, name);
+            return cache[name];
+        }
+
+        function getPluckBuffer(ctx, freq, toneId, tone, seconds, cache) {
+            const key = `${ctx.sampleRate}:${toneId}:${freq.toFixed(3)}:${Math.ceil(seconds)}`;
+            let hit = cache.get(key);
+            if (!hit) {
+                const seed = Math.round(freq * 1000) + toneId.length * 7919;
+                const { samples, rate } = pluckSamples(ctx.sampleRate, freq, tone, Math.ceil(seconds), seed);
+                const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+                buffer.copyToChannel(samples, 0);
+                hit = { buffer, rate };
+                cache.set(key, hit);
+            }
+            return hit;
+        }
+
+        // Strum a chord low string to high; each string rings until the next chord (like lifting your fingers)
+        function strumChord(ctx, out, time, freqs, toneId, duration, chainCache, bufferCache) {
+            const tone = TONES[toneId] || TONES.acoustic;
+            const input = getChainInput(ctx, out, tone.chain, chainCache);
+            const ring = Math.min(duration, tone.t60 * 1.2);
+            const level = tone.level * Math.min(1, 4.5 / freqs.length) * 0.5;
+            freqs.forEach((freq, i) => {
+                const start = time + i * tone.strum;
+                const { buffer, rate } = getPluckBuffer(ctx, freq, toneId, tone, ring + 0.1, bufferCache);
+                const src = ctx.createBufferSource();
+                src.buffer = buffer;
+                src.playbackRate.value = rate;
+                const env = ctx.createGain();
+                const end = time + duration;
+                const accent = 0.9 + 0.1 * Math.cos(i * 2.1); // slightly uneven, like a real strum
+                env.gain.setValueAtTime(level * accent, start);
+                env.gain.setValueAtTime(level * accent, Math.max(start, end - 0.06));
+                env.gain.linearRampToValueAtTime(0, end);
+                src.connect(env);
+                env.connect(input);
+                src.start(start);
+                src.stop(end + 0.02);
+            });
+        }
+
+        const TONE_KEY = 'guitar_tone';
+        function saveTone(value) {
+            try { localStorage.setItem(TONE_KEY, value); } catch (e) { /* storage unavailable */ }
+        }
+        function loadTone() {
+            let value = null;
+            try { value = localStorage.getItem(TONE_KEY); } catch (e) { /* storage unavailable */ }
+            if (value && TONES[value]) document.getElementById('toneInput').value = value;
         }
 
         function generateSingleProgression(length) {
@@ -1851,44 +1999,11 @@
             osc.stop(time + 0.06);
         }
 
-        function playGuitarString(time, frequency, duration, level = 1) {
-            const osc = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
-            const filterNode = audioCtx.createBiquadFilter();
-
-            const clean = document.getElementById('toneInput').value === 'clean';
-            osc.type = clean ? 'triangle' : 'sawtooth';
-            osc.frequency.setValueAtTime(frequency, time);
-
-            // Clean: brighter pluck that mellows quickly, no distortion
-            filterNode.type = 'lowpass';
-            filterNode.frequency.setValueAtTime(frequency * (clean ? 8 : 4), time);
-            filterNode.frequency.exponentialRampToValueAtTime(frequency * (clean ? 2 : 1.5), time + duration);
-
-            osc.connect(filterNode);
-            filterNode.connect(gainNode);
-            gainNode.connect(clean ? audioCtx.destination : distortionNode);
-
-            gainNode.gain.setValueAtTime(0.0, time);
-            gainNode.gain.linearRampToValueAtTime((clean ? 0.3 : 0.22) * level, time + 0.008); 
-            gainNode.gain.exponentialRampToValueAtTime(0.001, time + duration);
-
-            osc.start(time);
-            osc.stop(time + duration);
-        }
-
         function playGuitarChord(time, chord) {
             if (!document.getElementById('playChordsInput').checked || !chord) return;
-            
-            const freqs = chord.freqs;
-            const beatDuration = 60.0 / getBpm();
-            const duration = beatDuration * 3.5; 
-
-            freqs.forEach((freq, idx) => {
-                const strumDelay = idx * 0.025; 
-                // Keep overall loudness steady whether 4, 5 or 6 strings ring
-                playGuitarString(time + strumDelay, freq, duration - strumDelay, 4 / freqs.length);
-            });
+            const duration = (60.0 / getBpm()) * 4; // one bar
+            strumChord(audioCtx, masterGain, time, chord.freqs, document.getElementById('toneInput').value,
+                       duration, toneChains, pluckCache);
         }
 
         function getBpm() {
@@ -2561,6 +2676,7 @@
 
         // Initialize display and storage panel on page launch
         populateKeySelect();
+        loadTone();
         document.querySelectorAll('.step-btn').forEach(btn => btn.addEventListener('click', () => {
             const input = document.getElementById(btn.dataset.for);
             const next = (parseInt(input.value, 10) || 0) + Number(btn.dataset.step);
