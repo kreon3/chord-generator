@@ -1,5 +1,7 @@
 # Working on this project
 
+**This is a prototype: development speed matters more than ceremony.**
+
 A guitar chord progression trainer. The app is one page (`app/static/index.html`) that runs in
 the browser; `app/server.py` (Python standard library only) serves it. See README.md for how it works.
 
@@ -10,8 +12,21 @@ the browser; `app/server.py` (Python standard library only) serves it. See READM
   such as `add-seventh-chords` or `fix-tab-tooltip`.
 - Commit there, push the branch, and open a pull request into `main` that says what changed,
   why, and how it was tested.
-- The owner reviews and merges pull requests. Don't merge them yourself.
 - Keep each pull request to one change, so it's easy to review.
+- Merge a pull request only when the owner asks, e.g. by clicking its merge button.
+  Merge into `main` with a merge commit, then delete the branch.
+
+## Every pull request: preview + buttons
+
+After opening (or updating) a pull request:
+
+1. **Deploy a preview** of the PR's `app/static/index.html` as a private hosted page (a
+   claude.ai artifact), one per PR, updated on each push. Add a thin banner naming the PR,
+   branch and commit, and a `claude:search` meta tag. Note in the banner that downloads
+   don't work in previews. Skip this only if the PR doesn't change the app (say so).
+2. **Post the preview link** for evaluation.
+3. **Show two buttons**: one to view the pull request on GitHub, and one single-click button
+   that asks Claude to merge it.
 
 ## Before opening a pull request
 
@@ -22,8 +37,9 @@ the browser; `app/server.py` (Python standard library only) serves it. See READM
 
 ## Deploying
 
-- Never run `make push`, `make setup-test-server` or `make server-*` without asking the owner
-  first, even for a temporary test server. Deploying is the owner's decision.
+- PR previews (above) are deployed without asking.
+- The `make push` test server runs on the owner's machine: don't run `make push`,
+  `make setup-test-server` or `make server-*` without asking.
 - GitHub Pages serves the repo root; the root `index.html` only redirects to `app/static/`.
 
 ## Code
