@@ -280,7 +280,6 @@ test('open C, Travis picking: bass C, alternate E, treble from the right strings
 test('every song chord in every key: each step lands on a played string, bass is the lowest', () => {
     const keys = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Am', 'Em'];
     for (const song of ARP.PD_SONGS) {
-        assert.ok(ARP.ARPEGGIO_PATTERNS[song.arpeggio], `${song.title}: suggested pattern ${song.arpeggio}`);
         for (const key of keys) {
             for (const d of new Set(song.rows.flat())) {
                 const chord = ARP.getKeyInfo(key).chords[d];
@@ -339,4 +338,21 @@ test('every recording is public domain and credited', () => {
         assert.ok(/public domain/i.test(info.license));
     }
     assert.equal(REC.recordingInfo({ recording: null }), null);
+});
+
+// ---- Each song's usual tempo and play style ----
+test('every song starts on a known play style and a playable tempo', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'index.html'), 'utf8');
+    const block = (s, e) => html.slice(html.indexOf(s), html.indexOf(e));
+    const c = {};
+    vm.createContext(c);
+    vm.runInContext(block(START, END) + block('// ---------- Guitar synth', '// ---------- End guitar synth') +
+        '\nthis.api = { PD_SONGS, ARPEGGIO_PATTERNS, STRUM_PATTERNS };', c);
+    const { PD_SONGS, ARPEGGIO_PATTERNS, STRUM_PATTERNS } = c.api;
+    for (const song of PD_SONGS) {
+        assert.ok(ARPEGGIO_PATTERNS[song.style] || STRUM_PATTERNS[song.style], `${song.id}: unknown style ${song.style}`);
+        assert.ok(Number.isInteger(song.bpm) && song.bpm >= 60 && song.bpm <= 160, `${song.id}: tempo ${song.bpm}`);
+        assert.ok(!('arpeggio' in song), `${song.id}: use style, not arpeggio`);
+    }
+    assert.ok(new Set(PD_SONGS.map(s => s.style)).size >= 4, 'songs use a variety of styles');
 });
