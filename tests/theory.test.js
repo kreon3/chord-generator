@@ -211,3 +211,41 @@ for (const key of ALL_KEYS) {
         }
     });
 }
+
+// ---------- public-domain songs ----------
+const SONGS_API = (() => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'index.html'), 'utf8');
+    const c = {};
+    vm.createContext(c);
+    vm.runInContext(html.slice(html.indexOf(START), html.indexOf(END)) + '\nthis.api = { PD_SONGS, PD_CUTOFF_YEAR, getKeyInfo, MAJOR_KEYS };', c);
+    return JSON.parse(JSON.stringify({ songs: c.api.PD_SONGS, cutoff: c.api.PD_CUTOFF_YEAR, majors: c.api.MAJOR_KEYS }));
+})();
+
+test('public-domain songs are all old enough, well-formed and unique', () => {
+    const { songs, cutoff, majors } = SONGS_API;
+    assert.ok(songs.length >= 8);
+    assert.equal(cutoff, 1930, 'US public domain line for 2026: published 95+ years ago');
+    assert.equal(new Set(songs.map(s => s.id)).size, songs.length);
+    for (const song of songs) {
+        assert.ok(song.year <= cutoff, `${song.title} (${song.year}) may still be under copyright`);
+        assert.ok(majors.includes(song.key), `${song.title}: start key ${song.key}`);
+        assert.ok(song.title && song.by);
+        assert.ok(song.rows.length >= 2);
+        for (const row of song.rows) {
+            assert.equal(row.length, 4, `${song.title}: four bars per row`);
+            row.forEach(d => assert.ok(Number.isInteger(d) && d >= 0 && d <= 6, `${song.title}: bad degree ${d}`));
+        }
+        assert.equal(song.rows[0][0], 0, `${song.title} should start on the home chord`);
+        assert.equal(song.rows.at(-1).at(-1), 0, `${song.title} should end on the home chord`);
+        assert.ok(!song.rows.flat().includes(6), `${song.title}: no diminished chords in these arrangements`);
+    }
+});
+
+test('every public-domain song can be played in every key', () => {
+    for (const song of SONGS_API.songs) {
+        for (const key of [...E.MAJOR_KEYS, ...E.MINOR_KEYS.map(k => k + 'm')]) {
+            const chords = E.getKeyInfo(key).chords;
+            song.rows.flat().forEach(d => assert.ok(chords[d] && chords[d].freqs.length >= 3));
+        }
+    }
+});

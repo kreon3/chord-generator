@@ -349,6 +349,10 @@
             border-color: var(--accent);
             background: var(--accent-soft);
         }
+        .toggle:has(input:disabled) {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
         .toggle:has(input:focus-visible) {
             box-shadow: var(--focus);
         }
@@ -828,6 +832,21 @@
             font-size: 0.76rem;
             line-height: 1.4;
         }
+        .song-only { display: none; }
+        body.song-mode .song-only { display: flex; }
+        body.song-mode .generate-only { display: none; }
+        .song-info {
+            margin: 4px 0 -6px;
+            padding: 10px 14px;
+            border-left: 4px solid var(--accent);
+            background: var(--accent-soft);
+            border-radius: 0 10px 10px 0;
+            font-size: 0.9rem;
+            color: var(--ink);
+        }
+        .song-info[hidden] { display: none; }
+        .song-info strong { font-size: 1rem; }
+        .song-info .song-meta { color: var(--muted); }
         .input-field {
             flex: 1 1 240px;
             max-width: 360px;
@@ -993,17 +1012,28 @@
                 <h2 class="section-title" id="progressionTitle">Progression</h2>
                 <div class="field-grid">
                     <div class="field">
+                        <label for="sourceInput">Source</label>
+                        <select id="sourceInput" onchange="setSource(this.value)">
+                            <option value="generate">Generated progressions</option>
+                            <option value="song">Public-domain songs</option>
+                        </select>
+                    </div>
+                    <div class="field song-only">
+                        <label for="songInput">Song</label>
+                        <select id="songInput" onchange="selectSong(this.value)"></select>
+                    </div>
+                    <div class="field">
                         <label for="keyInput">Key</label>
                         <select id="keyInput" onchange="updateExistingDisplay()"></select>
                     </div>
-                    <div class="field">
+                    <div class="field generate-only">
                         <label for="styleInput">Style</label>
                         <select id="styleInput" title="Common: starts on the home chord and uses moves found in real songs. Fully random: any chord in the key, any order.">
                             <option value="common">Common moves</option>
                             <option value="random">Fully random</option>
                         </select>
                     </div>
-                    <div class="field">
+                    <div class="field generate-only">
                         <label for="chordsPerSeqInput">Chords per row</label>
                         <div class="stepper">
                             <button type="button" class="step-btn" data-for="chordsPerSeqInput" data-step="-1" aria-label="Fewer chords per row">−</button>
@@ -1011,7 +1041,7 @@
                             <button type="button" class="step-btn" data-for="chordsPerSeqInput" data-step="1" aria-label="More chords per row">+</button>
                         </div>
                     </div>
-                    <div class="field">
+                    <div class="field generate-only">
                         <label for="countInput">Rows</label>
                         <div class="stepper">
                             <button type="button" class="step-btn" data-for="countInput" data-step="-1" aria-label="Fewer rows">−</button>
@@ -1021,12 +1051,12 @@
                     </div>
                 </div>
                 <div class="toggle-row">
-                    <label class="toggle" title="vii° in major keys, ii° in minor keys"><input type="checkbox" id="includeDimInput" checked> Include dim (°)</label>
+                    <label class="toggle generate-only" title="vii° in major keys, ii° in minor keys"><input type="checkbox" id="includeDimInput" checked> Include dim (°)</label>
                     <label class="toggle"><input type="checkbox" id="showNamesInput" checked onchange="updateExistingDisplay()"> Show names</label>
                     <label class="toggle"><input type="checkbox" id="showDiagramInput" checked onchange="setDiagramVisible(this.checked)"> Show chord diagram</label>
                     <label class="toggle" title="Show each string's frequency in Hz under the chord diagram"><input type="checkbox" id="showFreqsInput" onchange="setShowFrequencies(this.checked)"> Show frequencies</label>
                 </div>
-                <button type="button" class="gen-btn" onclick="generateNewProgressions()">Generate new chords</button>
+                <button type="button" class="gen-btn" id="genBtn" onclick="generateNewProgressions()">Generate new chords</button>
             </section>
 
             <section class="control-section" aria-labelledby="playbackTitle">
@@ -1086,6 +1116,7 @@
                     A Rocksmith Real Tone Cable (or any USB guitar interface) shows up in Input.</p>
             </section>
 
+            <div class="song-info" id="songInfo" hidden></div>
             <div class="results-list" id="resultsContainer"></div>
         </div>
 
@@ -1379,6 +1410,29 @@
             return seq;
         }
 
+        // Public-domain songs, as simplified chord charts written for this app: one chord per 4-beat bar,
+        // stored as scale degrees (0 = I ... 6 = vii°) so the Key picker can transpose them.
+        // US public domain: published in or before PD_CUTOFF_YEAR (95 years before 2026). Chords only, no lyrics.
+        const PD_CUTOFF_YEAR = 1930;
+        const PD_SONGS = [
+            { id: 'oh-susanna', title: 'Oh! Susanna', by: 'Stephen Foster', year: 1848, key: 'G',
+              rows: [[0, 0, 0, 4], [0, 0, 4, 0], [0, 0, 0, 4], [0, 0, 4, 0], [3, 3, 0, 4], [0, 0, 4, 0]] },
+            { id: 'saints', title: 'When the Saints Go Marching In', by: 'Traditional (published 1896)', year: 1896, key: 'G',
+              rows: [[0, 0, 0, 0], [0, 0, 4, 4], [0, 0, 3, 3], [0, 4, 0, 0]] },
+            { id: 'swing-low', title: 'Swing Low, Sweet Chariot', by: 'African American spiritual (published 1872)', year: 1872, key: 'G',
+              rows: [[0, 3, 0, 4], [0, 3, 4, 0], [0, 3, 0, 4], [0, 3, 4, 0]] },
+            { id: 'red-river-valley', title: 'Red River Valley', by: 'Traditional (published 1896)', year: 1896, key: 'G',
+              rows: [[0, 0, 0, 4], [4, 4, 4, 0], [0, 0, 3, 3], [0, 4, 0, 0]] },
+            { id: 'auld-lang-syne', title: 'Auld Lang Syne', by: 'Robert Burns, traditional Scottish melody', year: 1788, key: 'G',
+              rows: [[0, 4, 0, 3], [0, 4, 5, 4], [0, 4, 0, 3], [0, 4, 0, 0]] },
+            { id: 'ode-to-joy', title: 'Ode to Joy', by: 'Ludwig van Beethoven, Symphony No. 9', year: 1824, key: 'D',
+              rows: [[0, 4, 0, 4], [0, 4, 0, 0], [4, 0, 4, 4], [0, 4, 0, 0]] },
+            { id: 'twinkle', title: 'Twinkle, Twinkle, Little Star', by: 'Traditional French melody, words by Jane Taylor', year: 1806, key: 'C',
+              rows: [[0, 0, 3, 0], [3, 0, 4, 0], [0, 3, 0, 4], [0, 3, 0, 4], [0, 0, 3, 0], [3, 0, 4, 0]] },
+            { id: 'jingle-bells', title: 'Jingle Bells (chorus)', by: 'James Lord Pierpont', year: 1857, key: 'G',
+              rows: [[0, 0, 0, 0], [3, 0, 4, 4], [0, 0, 0, 0], [3, 0, 4, 0]] }
+        ];
+
         // ---------- End music theory engine ----------
 
         function populateKeySelect() {
@@ -1631,7 +1685,8 @@
 
         // ---------- Audio output ----------
         let masterGain = null;
-        const toneChains = {};
+        const toneChains = {};   // tone setups wired to the speakers
+        const demoChains = {};   // the same, wired to the listen demo bus
         const pluckCache = new Map();
 
         function initAudio() {
@@ -1752,9 +1807,68 @@
             });
         }
 
+        function isSongMode() {
+            return document.getElementById('sourceInput').value === 'song';
+        }
+
+        function currentSong() {
+            return PD_SONGS.find(x => x.id === document.getElementById('songInput').value) || PD_SONGS[0];
+        }
+
+        function populateSongSelect() {
+            const select = document.getElementById('songInput');
+            PD_SONGS.forEach(song => {
+                const opt = document.createElement('option');
+                opt.value = song.id;
+                opt.textContent = `${song.title} (${song.year})`;
+                select.appendChild(opt);
+            });
+        }
+
+        const SOURCE_KEY = 'progression_source';
+        function setSource(value) {
+            document.getElementById('sourceInput').value = value;
+            document.body.classList.toggle('song-mode', value === 'song');
+            const loop = document.getElementById('infiniteLoopInput');
+            loop.disabled = value === 'song';
+            loop.closest('.toggle').title = value === 'song' ? 'Songs repeat from the top instead' : '';
+            document.getElementById('genBtn').textContent = value === 'song' ? 'Load song' : 'Generate new chords';
+            try { localStorage.setItem(SOURCE_KEY, value); } catch (e) { /* storage unavailable */ }
+            if (value === 'song') selectSong(document.getElementById('songInput').value);
+            else generateNewProgressions();
+        }
+
+        function selectSong(id) {
+            document.getElementById('songInput').value = id;
+            document.getElementById('keyInput').value = currentSong().key; // start in a guitar-friendly key
+            generateNewProgressions();
+        }
+
+        function showSongInfo() {
+            const info = document.getElementById('songInfo');
+            if (!isSongMode()) { info.hidden = true; return; }
+            const song = currentSong();
+            const title = document.createElement('strong');
+            title.textContent = song.title;
+            const meta = document.createElement('span');
+            meta.className = 'song-meta';
+            meta.textContent = ` · ${song.by}, ${song.year} · public domain in the US · simplified chords, one per bar · change Key to transpose`;
+            info.replaceChildren(title, meta);
+            info.hidden = false;
+        }
+
         function generateNewProgressions() {
             resetPlaybackState();
             chordScores.clear();
+            showSongInfo();
+            if (isSongMode()) {
+                currentProgressions = currentSong().rows.map(r => r.slice());
+                internalRowIds = currentProgressions.map((_, i) => i);
+                globalRowCount = currentProgressions.length;
+                updateExistingDisplay();
+                updateLiveDiagram(null);
+                return;
+            }
             
             const chordsInput = document.getElementById('chordsPerSeqInput');
             let chordsLength = parseInt(chordsInput.value) || 4;
@@ -1783,7 +1897,8 @@
         }
 
         function isInfiniteMode() {
-            return document.getElementById('infiniteLoopInput').checked;
+            // songs repeat from the top rather than growing new random rows
+            return !isSongMode() && document.getElementById('infiniteLoopInput').checked;
         }
 
         // In loop mode, generate the next row while the last one is still playing,
@@ -2924,8 +3039,10 @@
                 if (Math.random() < 0.5) freqs[s] = null;                   // missed string
                 else freqs[s] = freqs[s] * Math.pow(2, 1 / 12);             // one fret too high
             }
+            // demoChains: tone setups wired to the demo bus. Sharing toneChains would reuse setups already
+            // wired straight to the speakers, and the listener would hear nothing.
             strumChord(audioCtx, demoBus, time, freqs.filter(f => f !== null), document.getElementById('toneInput').value,
-                       (60.0 / getBpm()) * 4, toneChains, pluckCache);
+                       (60.0 / getBpm()) * 4, demoChains, pluckCache);
         }
 
         function playNoiseTick(time, isDownbeat) {
@@ -3194,6 +3311,7 @@
 
         // Initialize display and storage panel on page launch
         populateKeySelect();
+        populateSongSelect();
         loadTone();
         loadListenInput();
         document.querySelectorAll('.step-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -3218,7 +3336,9 @@
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
         if (!RATINGS_ENDPOINT) document.getElementById('submitRatingsBtn').style.display = 'none';
         updateSideRatingsPanel();
-        generateNewProgressions();
+        let savedSource = null;
+        try { savedSource = localStorage.getItem(SOURCE_KEY); } catch (e) { /* storage unavailable */ }
+        if (savedSource === 'song') setSource('song'); else generateNewProgressions();
     </script>
 
 </body>
