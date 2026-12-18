@@ -828,6 +828,71 @@
             font-size: 0.76rem;
             line-height: 1.4;
         }
+        .input-field {
+            flex: 1 1 240px;
+            max-width: 360px;
+        }
+        .listen-status {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+        }
+        .listen-status[hidden], .heard-line[hidden] {
+            display: none;
+        }
+        .level-meter {
+            width: 120px;
+            height: 10px;
+            background: #e5e7eb;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .level-meter span {
+            display: block;
+            height: 100%;
+            width: 0%;
+            background: #16a34a;
+            transition: width 0.08s linear;
+        }
+        .session-accuracy {
+            font-weight: 700;
+            color: var(--ink);
+        }
+        .listen-hint {
+            margin: 10px 0 0;
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+        .heard-line {
+            font-size: 0.92rem;
+            margin: -0.1rem 0 0.4rem;
+            color: var(--ink);
+        }
+        .heard-line .good { color: #15803d; font-weight: 700; }
+        .heard-line .bad { color: #b91c1c; font-weight: 700; }
+        .heard-badge {
+            position: absolute;
+            top: -4px;
+            right: -2px;
+            z-index: 3;
+            font-size: 0.68rem;
+            font-weight: 700;
+            line-height: 1;
+            padding: 3px 5px;
+            border-radius: 999px;
+            color: #fff;
+            pointer-events: none;
+        }
+        .heard-badge.good { background: #16a34a; }
+        .heard-badge.ok { background: #d97706; }
+        .heard-badge.bad { background: #dc2626; }
+        .chord-item-container.heard-good .chord-box { border-bottom: 2px solid #16a34a; }
+        .chord-item-container.heard-ok .chord-box { border-bottom: 2px solid #d97706; }
+        .chord-item-container.heard-bad .chord-box { border-bottom: 2px solid #dc2626; }
         body.has-dev-stats {
             padding-bottom: 48px;
         }
@@ -999,6 +1064,28 @@
                 </div>
             </section>
 
+            <section class="control-section" aria-labelledby="listenTitle">
+                <h2 class="section-title" id="listenTitle">Listen and score</h2>
+                <div class="control-row">
+                    <label class="toggle"><input type="checkbox" id="listenInput" onchange="setListening(this.checked)"> Listen to my guitar</label>
+                    <div class="field input-field">
+                        <label for="audioInputSelect">Input</label>
+                        <select id="audioInputSelect" onchange="changeListenInput(this.value)">
+                            <option value="">Default microphone</option>
+                            <option value="demo">Demo: the app plays, with mistakes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="listen-status" id="listenStatus" hidden>
+                    <div class="level-meter" title="Input level"><span id="levelFill"></span></div>
+                    <span id="listenMessage" aria-live="polite"></span>
+                    <span class="session-accuracy" id="sessionAccuracy"></span>
+                </div>
+                <p class="listen-hint">Strum each chord as it comes up; each chord gets a score, and the diagram shows which notes were heard.
+                    The app's guitar is muted while listening. Using a microphone? Headphones help.
+                    A Rocksmith Real Tone Cable (or any USB guitar interface) shows up in Input.</p>
+            </section>
+
             <div class="results-list" id="resultsContainer"></div>
         </div>
 
@@ -1012,6 +1099,7 @@
                 <div class="next-chord" id="liveNext" hidden>
                     Next: <strong id="liveNextName"></strong> <span id="liveNextDegree"></span>
                 </div>
+                <div class="heard-line" id="liveHeard" hidden></div>
                 <div class="diagram-body" id="liveDiagram"></div>
                 <div class="diagram-legend" id="diagramLegend" hidden>
                     <span><span class="legend-root">●</span> root note</span>
@@ -1394,6 +1482,153 @@
 
         // ---------- End guitar synth ----------
 
+        // ---------- Listening analysis ----------
+        // Pure functions: given a magnitude spectrum of what the mic or cable heard, decide which of the
+        // chord's notes rang out, which were missing, and whether any clearly wrong notes were played.
+        const PC_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const freqToMidi = f => 69 + 12 * Math.log2(f / 440);
+        const LISTEN = {
+            minHz: 70, maxHz: 1400,     // range used for the noise floor
+            maxWrongHz: 700,            // wrong notes are looked for only here: no chord shape's fundamental is higher
+            toleranceCents: 40,         // how far off a string may be and still count
+            detectSnr: 6,               // note peak vs noise floor (~16 dB) to count as heard
+            extraSnr: 12,               // a stray peak must be this strong to count as a wrong note
+            extraRelative: 0.3,         // ...and at least this fraction of the strongest heard note
+            minLevel: 1e-6              // below this the input is treated as silence
+        };
+
+        // Magnitude spectrum with a Blackman window (same window the browser's AnalyserNode uses)
+        function fftMagnitudes(samples, size) {
+            const n = size;
+            const re = new Float64Array(n), im = new Float64Array(n);
+            for (let i = 0; i < n && i < samples.length; i++) {
+                const w = 0.42 - 0.5 * Math.cos(2 * Math.PI * i / n) + 0.08 * Math.cos(4 * Math.PI * i / n);
+                re[i] = samples[i] * w;
+            }
+            for (let i = 1, j = 0; i < n; i++) {           // bit reversal
+                let bit = n >> 1;
+                for (; j & bit; bit >>= 1) j ^= bit;
+                j ^= bit;
+                if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+            }
+            for (let len = 2; len <= n; len <<= 1) {        // radix-2 butterflies
+                const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+                for (let i = 0; i < n; i += len) {
+                    let cr = 1, ci = 0;
+                    for (let k = 0; k < len / 2; k++) {
+                        const ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
+                        const ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+                        re[i + k + len / 2] = re[i + k] - ar; im[i + k + len / 2] = im[i + k] - ai;
+                        re[i + k] += ar; im[i + k] += ai;
+                        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+                    }
+                }
+            }
+            const mags = new Float32Array(n / 2);
+            for (let i = 0; i < n / 2; i++) mags[i] = Math.hypot(re[i], im[i]) / n;
+            return mags;
+        }
+
+        // Height of a genuine peak inside the window around freq. The skirt of a louder neighbour
+        // (e.g. G# one fret up) rises toward the window edge without peaking, so it doesn't count.
+        function bandPeak(mags, binHz, freq, cents) {
+            const lo = Math.max(1, Math.floor(freq * Math.pow(2, -cents / 1200) / binHz));
+            const hi = Math.min(mags.length - 2, Math.ceil(freq * Math.pow(2, cents / 1200) / binHz));
+            let best = 0;
+            for (let i = lo; i <= hi; i++) {
+                if (mags[i] >= mags[i - 1] && mags[i] >= mags[i + 1]) best = Math.max(best, mags[i]);
+            }
+            return best;
+        }
+
+        // expected: [{ string, name, freq }] for the strings that should sound
+        // Returns { heardAnything, notes: [{ string, name, freq, heard, snr }], extras: [name], score }
+        function analyzeChord(mags, binHz, expected, opts = {}) {
+            const o = Object.assign({}, LISTEN, opts);
+            const lo = Math.max(1, Math.floor(o.minHz / binHz)), hi = Math.min(mags.length - 1, Math.ceil(o.maxHz / binHz));
+            const band = Array.from(mags.subarray(lo, hi + 1)).sort((a, b) => a - b);
+            const floor = Math.max(band[Math.floor(band.length / 2)] || 0, 1e-12);
+            const loudest = band[band.length - 1] || 0;
+            if (loudest < o.minLevel || loudest / floor < o.detectSnr) {
+                return { heardAnything: false, notes: expected.map(e => ({ ...e, heard: false, snr: 0 })), extras: [], score: 0 };
+            }
+
+            const notes = expected.map(e => {
+                const snr = bandPeak(mags, binHz, e.freq, o.toleranceCents) / floor;
+                return { ...e, heard: snr >= o.detectSnr, snr };
+            });
+            const strongest = Math.max(...notes.map(n => n.snr), 0) * floor;
+
+            // Wrong notes: strong local peaks that are neither chord tones (any octave)
+            // nor overtones of the strings that should be ringing
+            const chordPcs = new Set(expected.map(e => ((Math.round(freqToMidi(e.freq)) % 12) + 12) % 12));
+            const isOvertone = f => expected.some(e => {
+                for (let h = 2; h <= 16; h++) {   // real strings have strong high partials too
+                    if (Math.abs(1200 * Math.log2(f / (e.freq * h))) < o.toleranceCents) return true;
+                }
+                return false;
+            });
+            const extras = new Map();
+            const wrongFreqs = [];                  // accepted wrong notes, low to high
+            const wrongHi = Math.min(hi, Math.ceil(o.maxWrongHz / binHz));
+            for (let i = lo + 1; i < wrongHi; i++) {
+                const m = mags[i];
+                if (m <= mags[i - 1] || m < mags[i + 1]) continue;
+                if (m / floor < o.extraSnr || m < o.extraRelative * strongest) continue;
+                const f = i * binHz;
+                const midi = Math.round(freqToMidi(f));
+                const pc = ((midi % 12) + 12) % 12;
+                if (chordPcs.has(pc) || isOvertone(f)) continue;
+                // Overtones of a wrong note already found are the same mistake, not a new one. The note
+                // itself may be too quiet to see, so also check for a shared lower fundamental (e.g. 415 and
+                // 624 Hz are both overtones of a G# at 207.65 Hz).
+                const sameMistake = w => {
+                    for (let k = 1; k <= 4; k++) {
+                        const f0 = w / k, n = Math.round(f / f0);
+                        if (n >= 2 && n <= 16 && Math.abs(1200 * Math.log2(f / (n * f0))) < o.toleranceCents) return true;
+                    }
+                    return false;
+                };
+                if (wrongFreqs.some(sameMistake)) continue;
+                wrongFreqs.push(f);
+                const prev = extras.get(pc);
+                if (!prev || m > prev) extras.set(pc, m);
+            }
+
+            const heardCount = notes.filter(n => n.heard).length;
+            const score = Math.max(0, Math.round(100 * heardCount / Math.max(1, notes.length) - 15 * extras.size));
+            return {
+                heardAnything: true,
+                notes,
+                extras: [...extras.keys()].map(pc => PC_NAMES[pc]),
+                score
+            };
+        }
+
+        // Combine per-moment verdicts over a chord. Judging each moment separately keeps a strum's noisy
+        // attack (loud at every frequency) from drowning out the notes. A note counts if it rang clearly
+        // at some point; a wrong note must show up repeatedly so a single blip doesn't cost points.
+        function mergeResults(results, expected) {
+            const frames = results.filter(r => r.heardAnything);
+            if (frames.length === 0) {
+                return { heardAnything: false, notes: expected.map(e => ({ ...e, heard: false, snr: 0 })), extras: [], score: 0 };
+            }
+            const notes = expected.map(e => {
+                let best = 0;
+                frames.forEach(r => { const n = r.notes.find(x => x.string === e.string); if (n) best = Math.max(best, n.snr); });
+                return { ...e, heard: best >= LISTEN.detectSnr, snr: best };
+            });
+            const counts = new Map();
+            frames.forEach(r => r.extras.forEach(x => counts.set(x, (counts.get(x) || 0) + 1)));
+            const need = Math.max(2, Math.ceil(frames.length * 0.25));
+            const extras = [...counts.entries()].filter(([, c]) => c >= need).map(([x]) => x);
+            const heardCount = notes.filter(n => n.heard).length;
+            const score = Math.max(0, Math.round(100 * heardCount / Math.max(1, notes.length) - 15 * extras.length));
+            return { heardAnything: true, notes, extras, score };
+        }
+
+        // ---------- End listening analysis ----------
+
         // ---------- Audio output ----------
         let masterGain = null;
         const toneChains = {};
@@ -1519,6 +1754,7 @@
 
         function generateNewProgressions() {
             resetPlaybackState();
+            chordScores.clear();
             
             const chordsInput = document.getElementById('chordsPerSeqInput');
             let chordsLength = parseInt(chordsInput.value) || 4;
@@ -1737,6 +1973,8 @@
 
                 wrapper.appendChild(box);
                 itemContainer.appendChild(wrapper);
+                const saved = chordScores.get(`${rowUniqueId}-${i}`);
+                if (saved !== undefined) applyChordScore(itemContainer, saved);
                 row.appendChild(itemContainer);
 
                 if (i < seq.length - 1) {
@@ -1984,6 +2222,7 @@
 
         function playClick(time, isDownbeat) {
             if (!document.getElementById('playMetronomeInput').checked) return;
+            if (listening) return playNoiseTick(time, isDownbeat);
             
             const osc = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
@@ -2000,7 +2239,12 @@
         }
 
         function playGuitarChord(time, chord) {
-            if (!document.getElementById('playChordsInput').checked || !chord) return;
+            if (!chord) return;
+            if (listening) {
+                if (listenSource === 'demo') playDemoChord(time, chord);
+                return; // you are the guitar now
+            }
+            if (!document.getElementById('playChordsInput').checked) return;
             const duration = (60.0 / getBpm()) * 4; // one bar
             strumChord(audioCtx, masterGain, time, chord.freqs, document.getElementById('toneInput').value,
                        duration, toneChains, pluckCache);
@@ -2037,6 +2281,7 @@
                 const targetChordPos = currentChordIndexInRow;
                 const secondsPerBeat = 60.0 / getBpm();
                 const upcoming = chordAfter(activeRowIndex, currentChordIndexInRow);
+                if (listening) listenTimeline.push({ time, key: `${targetRowUniqueId}-${targetChordPos}`, chord: activeChord });
                 
                 setTimeout(() => {
                     updateVisualChordHighlight(targetRowUniqueId, targetChordPos);
@@ -2110,7 +2355,7 @@
         }
 
         // Traditional chord box: strings run top to bottom (low E on the left), frets left to right
-        function renderChordBox(chord, { showNotes = true, showFreqs = false } = {}) {
+        function renderChordBox(chord, { showNotes = true, showFreqs = false, heard = null } = {}) {
             const m = chordDiagramModel(chord.frets, chord.rootPc);
             const SS = 26, FS = 32, L = 36, T = 40;
             const W = L + 5 * SS + 24;
@@ -2182,12 +2427,13 @@
             if (showNotes) {
                 chord.stringNotes.forEach((note, s) => {
                     if (!note) return;
+                    const h = heard ? heard[s] : null; // true = heard, false = missing, null = not listening
                     svg.appendChild(svgEl('text', {
                         x: x(s), y: T + m.rows * FS + 21, 'text-anchor': 'middle',
                         'font-size': 12, 'font-family': 'system-ui, sans-serif',
-                        'font-weight': m.rootStrings[s] ? 800 : 500,
-                        fill: m.rootStrings[s] ? ROOT_COLOR : '#6b7280'
-                    }, note));
+                        'font-weight': m.rootStrings[s] || h !== null ? 800 : 500,
+                        fill: h === true ? '#15803d' : h === false ? '#dc2626' : (m.rootStrings[s] ? ROOT_COLOR : '#6b7280')
+                    }, h === null ? note : `${note}${h ? '✓' : '✗'}`));
                 });
             }
 
@@ -2278,7 +2524,16 @@
 
             document.getElementById('liveChordName').textContent = chord.name;
             document.getElementById('liveDegree').textContent = chord.label;
-            body.appendChild(renderChordBox(chord, { showFreqs: document.getElementById('showFreqsInput').checked }));
+            if (listening && (!liveHeard || liveHeard.chord !== chord)) {
+                const line = document.getElementById('liveHeard');
+                line.hidden = false;
+                line.textContent = 'Listening… strum the chord';
+                lastHeardSig = '';
+            }
+            body.appendChild(renderChordBox(chord, {
+                showFreqs: document.getElementById('showFreqsInput').checked,
+                heard: liveHeard && liveHeard.chord === chord ? liveHeard.byString : null
+            }));
             body.appendChild(renderTabStaff(chord));
             legend.hidden = false;
             panel.classList.add('active-glow');
@@ -2526,6 +2781,268 @@
             setDevStatsOpen(open);
         }
 
+        // ---------- Listen and score ----------
+        let listening = false;
+        let listenSource = '';          // '' default mic, 'demo', or a deviceId
+        let listenStream = null, listenInputNode = null, analyser = null, demoBus = null;
+        let listenTimer = null;
+        let listenTimeline = [];        // [{ time, key, chord }] chord starts while playing
+        let currentEval = null;         // { key, chord, hold: Float32Array }
+        let liveHeard = null;           // { chord, byString, result } shown in the diagram
+        let lastHeardSig = '';
+        const chordScores = new Map();  // 'rowId-pos' -> score
+        let sessionScores = [];
+        const LISTEN_SETTLE = 0.4;      // seconds after a chord starts before listening (strum + old chord fading)
+        const INPUT_KEY = 'listen_input';
+
+        function setListenMessage(text) { document.getElementById('listenMessage').textContent = text; }
+
+        function expectedNotes(chord) {
+            return chord.frets.map((f, s) => f === null ? null : { string: s, name: chord.stringNotes[s], freq: chord.stringFreqs[s] })
+                .filter(Boolean);
+        }
+
+        async function setListening(on) {
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('listenInput').checked = on;
+            document.getElementById('listenStatus').hidden = !on;
+            if (!on) return stopListening();
+            const ok = await startInput(listenSource);
+            if (!ok) { document.getElementById('listenInput').checked = false; return; }
+            listening = true;
+            listenTimeline = []; currentEval = null;
+            listenTimer = setInterval(listenTick, 60);
+        }
+
+        function stopListening() {
+            listening = false;
+            clearInterval(listenTimer);
+            teardownInput();
+            liveHeard = null; lastHeardSig = '';
+            document.getElementById('liveHeard').hidden = true;
+            document.getElementById('listenStatus').hidden = true;
+            updateLiveDiagram(liveDiagramState.chord, liveDiagramState.next);
+        }
+
+        function teardownInput() {
+            if (listenStream) listenStream.getTracks().forEach(t => t.stop());
+            if (listenInputNode) listenInputNode.disconnect();
+            listenStream = null; listenInputNode = null;
+        }
+
+        function ensureAnalyser() {
+            if (!analyser) {
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 16384;            // ~3 Hz resolution: enough to separate low-string semitones
+                analyser.smoothingTimeConstant = 0;
+                demoBus = audioCtx.createGain();     // the demo guitar goes to the analyser and the speakers
+                demoBus.connect(analyser);
+                demoBus.connect(masterGain);
+            }
+        }
+
+        async function startInput(source) {
+            ensureAnalyser();
+            teardownInput();
+            if (source === 'demo') {
+                setListenMessage('Demo: press Play. The app strums, sometimes with a mistake, and scores itself.');
+                return true;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setListenMessage('This browser can\'t use a microphone here. Try the Demo input.');
+                return false;
+            }
+            try {
+                listenStream = await navigator.mediaDevices.getUserMedia({ audio: {
+                    deviceId: source ? { exact: source } : undefined,
+                    // a guitar needs the raw signal: these "voice" features would cut notes out
+                    echoCancellation: false, noiseSuppression: false, autoGainControl: false
+                } });
+            } catch (e) {
+                setListenMessage(e && e.name === 'NotAllowedError'
+                    ? 'Microphone access was blocked. Allow it for this site, or pick the Demo input.'
+                    : 'Couldn\'t open that input. Check it\'s plugged in, or pick another.');
+                return false;
+            }
+            listenInputNode = audioCtx.createMediaStreamSource(listenStream);
+            listenInputNode.connect(analyser);
+            await refreshInputList();
+            const label = listenStream.getAudioTracks()[0]?.label || 'microphone';
+            setListenMessage(`Listening on ${label}. Press Play and strum along.`);
+            return true;
+        }
+
+        // Fill the Input list (labels appear only after permission); prefer a Rocksmith cable if present
+        async function refreshInputList() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+            const select = document.getElementById('audioInputSelect');
+            let devices = [];
+            try { devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) { return; }
+            const keep = select.value;
+            [...select.options].filter(o => o.value && o.value !== 'demo').forEach(o => o.remove());
+            devices.filter(d => d.deviceId && d.deviceId !== 'default').forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.deviceId;
+                opt.textContent = d.label || 'Audio input';
+                select.appendChild(opt);
+            });
+            const rocksmith = devices.find(d => /rocksmith|real tone/i.test(d.label));
+            let saved = null;
+            try { saved = localStorage.getItem(INPUT_KEY); } catch (e) { /* storage unavailable */ }
+            if (rocksmith && !saved && listenSource === '') {
+                select.value = rocksmith.deviceId;
+                listenSource = rocksmith.deviceId;
+                await startInput(listenSource);      // switch straight to the cable
+            } else if ([...select.options].some(o => o.value === keep)) {
+                select.value = keep;
+            }
+        }
+
+        async function changeListenInput(value) {
+            listenSource = value;
+            try { localStorage.setItem(INPUT_KEY, value); } catch (e) { /* storage unavailable */ }
+            if (listening) {
+                const ok = await startInput(value);
+                if (!ok) setListening(false);
+            }
+        }
+
+        function loadListenInput() {
+            let saved = null;
+            try { saved = localStorage.getItem(INPUT_KEY); } catch (e) { /* storage unavailable */ }
+            if (saved === 'demo') { listenSource = 'demo'; document.getElementById('audioInputSelect').value = 'demo'; }
+            else if (saved) listenSource = saved; // a device id: offered once permission shows the list
+        }
+
+        // Demo input: the app strums into the analyser, and a third of the time makes one mistake
+        function playDemoChord(time, chord) {
+            let freqs = chord.stringFreqs.slice();
+            const played = freqs.map((f, s) => f === null ? null : s).filter(s => s !== null);
+            if (Math.random() < 0.35) {
+                const s = played[Math.floor(Math.random() * played.length)];
+                if (Math.random() < 0.5) freqs[s] = null;                   // missed string
+                else freqs[s] = freqs[s] * Math.pow(2, 1 / 12);             // one fret too high
+            }
+            strumChord(audioCtx, demoBus, time, freqs.filter(f => f !== null), document.getElementById('toneInput').value,
+                       (60.0 / getBpm()) * 4, toneChains, pluckCache);
+        }
+
+        function playNoiseTick(time, isDownbeat) {
+            // Unpitched, high-frequency tick so the metronome can't be mistaken for a note
+            const len = Math.floor(audioCtx.sampleRate * 0.03);
+            const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            const src = audioCtx.createBufferSource(); src.buffer = buf;
+            const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
+            const g = audioCtx.createGain(); g.gain.value = isDownbeat ? 0.5 : 0.3;
+            src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+            src.start(time);
+        }
+
+        function readSpectrum() {
+            const db = new Float32Array(analyser.frequencyBinCount);
+            analyser.getFloatFrequencyData(db);
+            const mags = new Float32Array(db.length);
+            for (let i = 0; i < db.length; i++) mags[i] = Number.isFinite(db[i]) ? Math.pow(10, db[i] / 20) : 0;
+            return mags;
+        }
+
+        function readLevel() {
+            const t = new Float32Array(2048);
+            analyser.getFloatTimeDomainData(t);
+            let sum = 0; for (const v of t) sum += v * v;
+            return Math.sqrt(sum / t.length);
+        }
+
+        function scoreClass(score) { return score >= 90 ? 'good' : score >= 60 ? 'ok' : 'bad'; } // green = clean
+
+        function applyChordScore(container, score) {
+            container.classList.remove('heard-good', 'heard-ok', 'heard-bad');
+            container.querySelector('.heard-badge')?.remove();
+            const cls = scoreClass(score);
+            container.classList.add(`heard-${cls}`);
+            const badge = document.createElement('span');
+            badge.className = `heard-badge ${cls}`;
+            badge.textContent = `${score}%`;
+            container.appendChild(badge);
+        }
+
+        function showHeard(chord, result) {
+            const byString = [null, null, null, null, null, null];
+            result.notes.forEach(n => { byString[n.string] = n.heard; });
+            const sig = chord.name + byString.join() + result.extras.join() + result.heardAnything;
+            if (sig === lastHeardSig) return;
+            lastHeardSig = sig;
+            liveHeard = { chord, byString, result };
+            const line = document.getElementById('liveHeard');
+            line.hidden = false;
+            line.replaceChildren();
+            if (!result.heardAnything) {
+                line.textContent = 'Listening… strum the chord';
+            } else {
+                const heardN = result.notes.filter(n => n.heard).length;
+                const missing = result.notes.filter(n => !n.heard).map(n => n.name);
+                const a = document.createElement('span');
+                a.className = heardN === result.notes.length ? 'good' : 'bad';
+                a.textContent = `Heard ${heardN}/${result.notes.length}`;
+                line.append(a);
+                if (missing.length) line.append(` · missing ${missing.join(', ')}`);
+                if (result.extras.length) {
+                    const b = document.createElement('span');
+                    b.className = 'bad';
+                    b.textContent = ` · wrong note ${result.extras.join(', ')}`;
+                    line.append(b);
+                }
+            }
+            if (liveDiagramState.chord === chord) updateLiveDiagram(chord, liveDiagramState.next);
+        }
+
+        function finalizeEval(ev) {
+            if (!ev || !ev.frames || ev.frames.length === 0) return;
+            const result = mergeResults(ev.frames, expectedNotes(ev.chord));
+            const score = result.heardAnything ? result.score : 0;
+            chordScores.set(ev.key, score);
+            sessionScores.push(score);
+            const el = document.getElementById(`chord-container-${ev.key}`);
+            if (el) applyChordScore(el, score);
+            const avg = Math.round(sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length);
+            document.getElementById('sessionAccuracy').textContent = `Session: ${avg}% over ${sessionScores.length} chord${sessionScores.length === 1 ? '' : 's'}`;
+        }
+
+        function listenTick() {
+            if (!listening || !analyser) return;
+            const level = readLevel();
+            document.getElementById('levelFill').style.width = `${Math.min(100, Math.round(Math.sqrt(level) * 250))}%`;
+            const now = audioCtx.currentTime;
+
+            if (isPlaying) {
+                // Which chord is sounding now? Score each one over its whole bar.
+                while (listenTimeline.length > 1 && listenTimeline[1].time <= now) {
+                    const done = listenTimeline.shift();
+                    if (currentEval && currentEval.key === done.key) finalizeEval(currentEval);
+                    currentEval = null;
+                }
+                const ev = listenTimeline[0];
+                if (!ev || ev.time > now) return;
+                if (!currentEval || currentEval.key !== ev.key) currentEval = { key: ev.key, chord: ev.chord, frames: [] };
+                if (now - ev.time < LISTEN_SETTLE) return;
+                const exp = expectedNotes(ev.chord);
+                currentEval.frames.push(analyzeChord(readSpectrum(), audioCtx.sampleRate / analyser.fftSize, exp));
+                showHeard(ev.chord, mergeResults(currentEval.frames, exp));
+            } else {
+                // Paused: check whatever chord is selected, with a short memory so a strum stays visible
+                const chord = liveDiagramState.chord;
+                if (!chord) return;
+                const exp = expectedNotes(chord);
+                if (!currentEval || currentEval.chord !== chord || currentEval.key !== 'free') currentEval = { key: 'free', chord, frames: [] };
+                currentEval.frames.push(analyzeChord(readSpectrum(), audioCtx.sampleRate / analyser.fftSize, exp));
+                if (currentEval.frames.length > 25) currentEval.frames.shift(); // remember the last ~1.5 s
+                showHeard(chord, mergeResults(currentEval.frames, exp));
+            }
+        }
+
         // ---------- Show / hide the Current Chord panel ----------
         const SHOW_DIAGRAM_KEY = 'show_chord_diagram';
 
@@ -2634,6 +3151,7 @@
 
         function pausePlayback() {
             isPlaying = false;
+            if (listening) { finalizeEval(currentEval); currentEval = null; listenTimeline = []; }
             const playBtn = document.getElementById('playBtn');
             if (playBtn) {
                 playBtn.innerText = "Play";
@@ -2677,6 +3195,7 @@
         // Initialize display and storage panel on page launch
         populateKeySelect();
         loadTone();
+        loadListenInput();
         document.querySelectorAll('.step-btn').forEach(btn => btn.addEventListener('click', () => {
             const input = document.getElementById(btn.dataset.for);
             const next = (parseInt(input.value, 10) || 0) + Number(btn.dataset.step);

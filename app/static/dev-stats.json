@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T12:10:44-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones",
-      "requests": 219,
+      "updated": "2026-12-18T12:28:32-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score",
+      "requests": 253,
       "tokens": {
-        "input": 518,
-        "cacheWrite": 384686,
-        "cacheRead": 69813059,
-        "output": 191581
+        "input": 596,
+        "cacheWrite": 510265,
+        "cacheRead": 88727075,
+        "output": 247586
       },
       "snapshots": [
         {
@@ -77,6 +77,17 @@
             "cacheWrite": 384686,
             "cacheRead": 69813059,
             "output": 191581
+          }
+        },
+        {
+          "time": "2026-12-18T12:28:32-07:00",
+          "label": "Competitor research + listen and score (#13)",
+          "requests": 253,
+          "tokens": {
+            "input": 596,
+            "cacheWrite": 510265,
+            "cacheRead": 88727075,
+            "output": 247586
           }
         }
       ]
