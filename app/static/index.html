@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roman Numeral Chord Generator</title>
+    <title>Chord Progression Generator</title>
     <link rel="icon" href="data:,">
     <!-- SheetJS CDN for local Excel export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -228,7 +228,7 @@
             display: flex;
             flex-direction: column;
             gap: 14px;
-            max-height: 350px;
+            max-height: max(350px, 55vh);
             overflow-y: auto;
             padding-right: 5px;
         }
@@ -639,7 +639,14 @@
                 </div>
                 <div class="control-group checkbox-group">
                     <input type="checkbox" id="playChordsInput" checked>
-                    <label for="playChordsInput">🎸 Electric Guitar Chords</label>
+                    <label for="playChordsInput">🎸 Guitar Chords</label>
+                </div>
+                <div class="control-group">
+                    <label for="toneInput">Tone:</label>
+                    <select id="toneInput">
+                        <option value="crunch">Electric (crunch)</option>
+                        <option value="clean">Clean</option>
+                    </select>
                 </div>
             </div>
 
@@ -1073,11 +1080,11 @@
             
             const seqString = newSeq.join(',');
             let duplicateOfRowNumber = null;
-            const currentRowNumber = currentProgressions.length;
+            const currentRowNumber = newId + 1;
             
             for (let i = 0; i < currentProgressions.length - 1; i++) {
                 if (currentProgressions[i].join(',') === seqString) {
-                    duplicateOfRowNumber = i + 1;
+                    duplicateOfRowNumber = internalRowIds[i] + 1;
                     break;
                 }
             }
@@ -1237,7 +1244,8 @@
             if (isDuplicate) {
                 const label = document.createElement('span');
                 label.className = 'duplicate-tag';
-                label.innerText = `ROW ${currentRowNumber} IS DUPLICATE OF ROW ${duplicateOfRowNumber}`;
+                label.textContent = `Same as row ${duplicateOfRowNumber}`;
+                label.title = `Row ${currentRowNumber} repeats row ${duplicateOfRowNumber}`;
                 row.appendChild(label);
             }
 
@@ -1456,7 +1464,7 @@
             currentProgressions.forEach((seq, index) => {
                 const seqString = seq.join(',');
                 let duplicateOfRowNumber = null;
-                const currentRowNumber = index + 1;
+                const currentRowNumber = internalRowIds[index] + 1;
                 
                 if (seenSequences[seqString] !== undefined) {
                     duplicateOfRowNumber = seenSequences[seqString];
@@ -1490,19 +1498,21 @@
             const gainNode = audioCtx.createGain();
             const filterNode = audioCtx.createBiquadFilter();
 
-            osc.type = 'sawtooth';
+            const clean = document.getElementById('toneInput').value === 'clean';
+            osc.type = clean ? 'triangle' : 'sawtooth';
             osc.frequency.setValueAtTime(frequency, time);
 
+            // Clean: brighter pluck that mellows quickly, no distortion
             filterNode.type = 'lowpass';
-            filterNode.frequency.setValueAtTime(frequency * 4, time);
-            filterNode.frequency.exponentialRampToValueAtTime(frequency * 1.5, time + duration);
+            filterNode.frequency.setValueAtTime(frequency * (clean ? 8 : 4), time);
+            filterNode.frequency.exponentialRampToValueAtTime(frequency * (clean ? 2 : 1.5), time + duration);
 
             osc.connect(filterNode);
             filterNode.connect(gainNode);
-            gainNode.connect(distortionNode); 
+            gainNode.connect(clean ? audioCtx.destination : distortionNode);
 
             gainNode.gain.setValueAtTime(0.0, time);
-            gainNode.gain.linearRampToValueAtTime(0.22 * level, time + 0.008); 
+            gainNode.gain.linearRampToValueAtTime((clean ? 0.3 : 0.22) * level, time + 0.008); 
             gainNode.gain.exponentialRampToValueAtTime(0.001, time + duration);
 
             osc.start(time);
