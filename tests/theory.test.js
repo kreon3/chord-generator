@@ -238,6 +238,8 @@ test('public-domain songs are all old enough, well-formed and unique', () => {
         assert.equal(song.rows[0][0], 0, `${song.title} should start on the home chord`);
         assert.equal(song.rows.at(-1).at(-1), 0, `${song.title} should end on the home chord`);
         assert.ok(!song.rows.flat().includes(6), `${song.title}: no diminished chords in these arrangements`);
+        assert.ok(Array.isArray(song.sections) && song.sections.length === song.rows.length, `${song.title}: one section label (or '') per line`);
+        assert.ok(song.sections[0], `${song.title}: the first line should name its section`);
     }
 });
 

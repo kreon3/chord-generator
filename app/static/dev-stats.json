@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T12:57:34-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs",
-      "requests": 278,
+      "updated": "2026-12-18T13:17:48-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views",
+      "requests": 298,
       "tokens": {
-        "input": 656,
-        "cacheWrite": 582588,
-        "cacheRead": 104947072,
-        "output": 275877
+        "input": 706,
+        "cacheWrite": 620063,
+        "cacheRead": 118921622,
+        "output": 297151
       },
       "snapshots": [
         {
@@ -99,6 +99,17 @@
             "cacheWrite": 582588,
             "cacheRead": 104947072,
             "output": 275877
+          }
+        },
+        {
+          "time": "2026-12-18T13:17:48-07:00",
+          "label": "Songs and progressions views (#15)",
+          "requests": 298,
+          "tokens": {
+            "input": 706,
+            "cacheWrite": 620063,
+            "cacheRead": 118921622,
+            "output": 297151
           }
         }
       ]
