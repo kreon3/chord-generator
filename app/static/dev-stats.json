@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T12:28:32-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score",
-      "requests": 253,
+      "updated": "2026-12-18T12:57:34-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs",
+      "requests": 278,
       "tokens": {
-        "input": 596,
-        "cacheWrite": 510265,
-        "cacheRead": 88727075,
-        "output": 247586
+        "input": 656,
+        "cacheWrite": 582588,
+        "cacheRead": 104947072,
+        "output": 275877
       },
       "snapshots": [
         {
@@ -88,6 +88,17 @@
             "cacheWrite": 510265,
             "cacheRead": 88727075,
             "output": 247586
+          }
+        },
+        {
+          "time": "2026-12-18T12:57:34-07:00",
+          "label": "Licensing research + public-domain songs (#14)",
+          "requests": 278,
+          "tokens": {
+            "input": 656,
+            "cacheWrite": 582588,
+            "cacheRead": 104947072,
+            "output": 275877
           }
         }
       ]
