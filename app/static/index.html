@@ -72,25 +72,71 @@
             font-weight: 600;
             margin-bottom: 1rem;
         }
-        .diagram-chord-name {
-            font-size: 2.5rem;
-            font-weight: 800;
-            color: #007acc;
-            margin: 0.5rem 0 1.5rem 0;
-            min-height: 3.5rem;
+        .chord-heading {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+            min-height: 3.2rem;
+            margin-bottom: 0.5rem;
         }
-        .diagram-display {
-            font-family: monospace;
-            font-size: 1.2rem;
-            line-height: 1.4;
-            background: #2b2b2b;
-            color: #fff;
-            padding: 15px 20px;
-            border-radius: 8px;
-            white-space: pre;
+        .diagram-chord-name {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: #1f2937;
+            line-height: 1;
+        }
+        .degree-badge {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #007acc;
+            background: #eef7ff;
+            border: 1px solid #cce5ff;
+            border-radius: 999px;
+            padding: 2px 10px;
+        }
+        .degree-badge:empty {
+            display: none;
+        }
+        .diagram-body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            min-height: 200px;
             width: 100%;
-            box-sizing: border-box;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .chord-box-svg {
+            width: 170px;
+            height: auto;
+            flex-shrink: 0;
+        }
+        .tab-staff-svg {
+            width: 78px;
+            height: auto;
+            flex-shrink: 0;
+        }
+        .diagram-empty {
+            color: #888;
+            font-style: italic;
+            text-align: center;
+            font-size: 0.95rem;
+            max-width: 220px;
+        }
+        .diagram-legend {
+            margin-top: 0.6rem;
+            font-size: 0.8rem;
+            color: #777;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .legend-root {
+            color: #007acc;
+        }
+        .diagram-panel.hidden-by-user {
+            display: none;
         }
         h1 {
             margin-top: 0;
@@ -251,41 +297,29 @@
             user-select: none;
             z-index: 2;
         }
-        .tab-tooltip {
-            visibility: hidden;
-            width: 140px;
-            background-color: #2b2b2b;
-            color: #fff;
-            text-align: left;
-            border-radius: 6px;
-            padding: 10px;
-            position: absolute;
-            z-index: 100;
-            bottom: 135%; 
-            left: 50%;
-            margin-left: -70px;
-            opacity: 0;
-            transition: opacity 0.2s;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            font-family: monospace;
-            font-size: 0.85rem;
-            white-space: pre;
-            line-height: 1.2;
+        .chord-tooltip {
+            position: fixed;
+            z-index: 1000;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 8px 10px 4px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
             pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.12s;
+            text-align: center;
         }
-        .tab-tooltip::after {
-            content: "";
-            position: absolute;
-            top: 100%;
-            left: 50%;
-            margin-left: -5px;
-            border-width: 5px;
-            border-style: solid;
-            border-color: #2b2b2b transparent transparent transparent;
-        }
-        .chord-wrapper:hover .tab-tooltip {
-            visibility: visible;
+        .chord-tooltip.visible {
             opacity: 1;
+        }
+        .chord-tooltip-name {
+            font-weight: 800;
+            color: #1f2937;
+            font-size: 1rem;
+        }
+        .chord-tooltip .chord-box-svg {
+            width: 120px;
         }
         .duplicate-tag {
             font-size: 0.75rem;
@@ -470,6 +504,11 @@
                     <input type="checkbox" id="showNamesInput" checked onchange="updateExistingDisplay()">
                     <label for="showNamesInput">Show Names</label>
                 </div>
+
+                <div class="control-group checkbox-group">
+                    <input type="checkbox" id="showDiagramInput" checked onchange="setDiagramVisible(this.checked)">
+                    <label for="showDiagramInput">Show Chord Diagram</label>
+                </div>
                 
                 <div class="control-group">
                     <label for="chordsPerSeqInput">Chords/Row:</label>
@@ -513,8 +552,16 @@
         <div class="side-panels">
             <div class="diagram-panel" id="diagramPanel">
                 <div class="panel-title">Current Chord</div>
-                <div class="diagram-chord-name" id="liveChordName">--</div>
-                <div class="diagram-display" id="liveTabDisplay">Select or play a chord to see its guitar tab diagram.</div>
+                <div class="chord-heading">
+                    <span class="diagram-chord-name" id="liveChordName">--</span>
+                    <span class="degree-badge" id="liveDegree"></span>
+                </div>
+                <div class="diagram-body" id="liveDiagram"></div>
+                <div class="diagram-legend" id="diagramLegend" hidden>
+                    <span><span class="legend-root">●</span> root note</span>
+                    <span>○ open string</span>
+                    <span>× don't play</span>
+                </div>
             </div>
 
             <div class="ratings-panel">
@@ -635,6 +682,47 @@
                 .filter(f => f !== null);
         }
 
+        const DIAGRAM_FRETS = 4; // fret rows shown in a chord box
+
+        // Works out what a chord box diagram shows, without drawing anything:
+        // which fret the box starts at, open/muted markers, a barre if there is one, and the finger dots.
+        function chordDiagramModel(frets, rootPc) {
+            const fretted = frets.filter(f => f !== null && f > 0);
+            const minF = fretted.length ? Math.min(...fretted) : 0;
+            const maxF = fretted.length ? Math.max(...fretted) : 0;
+            const startFret = maxF <= DIAGRAM_FRETS ? 1 : minF;
+
+            // A barre: one finger across several strings at the lowest fret, with no open
+            // or lower-fretted string in between (e.g. F, Bm, any E- or A-shape barre chord)
+            let barre = null;
+            if (minF > 0) {
+                const onMin = frets.map((f, s) => f === minF ? s : -1).filter(s => s >= 0);
+                const from = onMin[0], to = onMin[onMin.length - 1];
+                const span = frets.slice(from, to + 1);
+                if (to - from >= 2 && span.every(f => f !== null && f >= minF)) {
+                    barre = { fret: minF, row: minF - startFret + 1, from, to };
+                }
+            }
+
+            const isRoot = (f, s) => f !== null && (STRING_MIDI[s] + f) % 12 === rootPc;
+            const dots = [];
+            frets.forEach((f, s) => {
+                if (f === null || f === 0) return;
+                if (barre && f === barre.fret && s >= barre.from && s <= barre.to) return;
+                dots.push({ string: s, row: f - startFret + 1, root: isRoot(f, s) });
+            });
+
+            return {
+                startFret,
+                showNut: startFret === 1,
+                rows: DIAGRAM_FRETS,
+                top: frets.map(f => f === null ? 'x' : (f === 0 ? 'o' : null)),
+                barre,
+                dots,
+                rootStrings: frets.map(isRoot)
+            };
+        }
+
         const keyCache = {};
         // keyValue is "C" (major) or "Am" (minor)
         function getKeyInfo(keyValue) {
@@ -642,13 +730,20 @@
             const mode = keyValue.endsWith('m') ? 'minor' : 'major';
             const tonic = mode === 'minor' ? keyValue.slice(0, -1) : keyValue;
             const def = MODES[mode];
-            const chords = spellScale(tonic, def.steps).map((note, i) => {
+            const scale = spellScale(tonic, def.steps);
+            // Every chord tone is in the scale, so this spells notes the way the key does (Bb, not A#)
+            const pcName = {};
+            scale.forEach(n => { pcName[n.pc] = n.name; });
+            const chords = scale.map((note, i) => {
                 const quality = def.qualities[i];
                 const frets = getVoicing(note.pc, quality);
                 return {
                     name: note.name + QUALITY_SUFFIX[quality],
                     label: def.labels[i],
                     quality,
+                    frets,
+                    rootPc: note.pc,
+                    stringNotes: frets.map((f, s) => f === null ? null : pcName[(STRING_MIDI[s] + f) % 12]),
                     tab: voicingToTab(frets),
                     freqs: voicingToFrequencies(frets)
                 };
@@ -777,7 +872,7 @@
             }
 
             updateExistingDisplay();
-            updateLiveDiagram("--", "Select or play a chord to see its guitar tab diagram.");
+            updateLiveDiagram(null);
         }
 
         function appendInfiniteProgressionRow() {
@@ -823,7 +918,7 @@
             currentBeatInMeasure = beatOffset;
 
             const activeChord = getCurrentKeyInfo().chords[currentProgressions[activeRowIndex][currentChordIndexInRow]];
-            updateLiveDiagram(`${activeChord.label} (${activeChord.name})`, activeChord.tab);
+            updateLiveDiagram(activeChord);
 
             if (isPlaying) {
                 nextNoteTime = audioCtx.currentTime;
@@ -929,7 +1024,6 @@
                 const chord = keyInfo.chords[chordIndex];
                 const romanNumeral = chord.label;
                 const absoluteChordName = chord.name;
-                const tabString = chord.tab;
 
                 const wrapper = document.createElement('div');
                 wrapper.className = 'chord-wrapper';
@@ -938,12 +1032,10 @@
                 box.className = 'chord-box';
                 box.innerText = showNames ? `${romanNumeral} (${absoluteChordName})` : romanNumeral;
 
-                const tooltip = document.createElement('div');
-                tooltip.className = 'tab-tooltip';
-                tooltip.innerText = `GUITAR TAB:\n${tabString}`;
-                
+                wrapper.addEventListener('mouseenter', () => showChordTooltip(wrapper, chord));
+                wrapper.addEventListener('mouseleave', hideChordTooltip);
+
                 wrapper.appendChild(box);
-                wrapper.appendChild(tooltip);
                 itemContainer.appendChild(wrapper);
                 row.appendChild(itemContainer);
 
@@ -1277,7 +1369,7 @@
                 
                 setTimeout(() => {
                     updateVisualChordHighlight(targetRowUniqueId, targetChordPos);
-                    updateLiveDiagram(`${activeChord.label} (${activeChord.name})`, activeChord.tab);
+                    updateLiveDiagram(activeChord);
                     animateChordProgressBar(targetRowUniqueId, targetChordPos, secondsPerBeat * 4);
                 }, Math.max(0, (time - audioCtx.currentTime) * 1000));
             }
@@ -1339,16 +1431,206 @@
             }
         }
 
-        function updateLiveDiagram(name, configuration) {
-            document.getElementById('liveChordName').innerText = name;
-            document.getElementById('liveTabDisplay').innerText = configuration;
-            const panel = document.getElementById('diagramPanel');
-            
-            if (name !== "--") {
-                panel.classList.add('active-glow');
-            } else {
-                panel.classList.remove('active-glow');
+        // ---------- Chord diagram drawing ----------
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const DIAGRAM_INK = '#1f2937';
+        const ROOT_COLOR = '#007acc';
+
+        function svgEl(tag, attrs, text) {
+            const el = document.createElementNS(SVG_NS, tag);
+            for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+
+        // Traditional chord box: strings run top to bottom (low E on the left), frets left to right
+        function renderChordBox(chord, { showNotes = true } = {}) {
+            const m = chordDiagramModel(chord.frets, chord.rootPc);
+            const SS = 26, FS = 32, L = 36, T = 40;
+            const W = L + 5 * SS + 24;
+            const H = T + m.rows * FS + (showNotes ? 30 : 12);
+            const svg = svgEl('svg', {
+                viewBox: `0 0 ${W} ${H}`, class: 'chord-box-svg', role: 'img',
+                'aria-label': `${chord.name} chord diagram`
+            });
+            const x = s => L + s * SS;
+            const y = row => T + (row - 0.5) * FS;
+
+            // open / muted markers above the nut
+            m.top.forEach((mark, s) => {
+                if (mark === 'o') {
+                    svg.appendChild(svgEl('circle', { cx: x(s), cy: T - 16, r: 6, fill: 'none', stroke: DIAGRAM_INK, 'stroke-width': 1.6 }));
+                } else if (mark === 'x') {
+                    const d = 5.5;
+                    svg.appendChild(svgEl('path', {
+                        d: `M${x(s) - d} ${T - 16 - d} L${x(s) + d} ${T - 16 + d} M${x(s) + d} ${T - 16 - d} L${x(s) - d} ${T - 16 + d}`,
+                        stroke: DIAGRAM_INK, 'stroke-width': 1.6, 'stroke-linecap': 'round'
+                    }));
+                }
+            });
+
+            // frets (thick nut when the box starts at fret 1, otherwise a position label)
+            for (let i = 0; i <= m.rows; i++) {
+                svg.appendChild(svgEl('line', {
+                    x1: x(0), x2: x(5), y1: T + i * FS, y2: T + i * FS,
+                    stroke: i === 0 && m.showNut ? DIAGRAM_INK : '#9ca3af',
+                    'stroke-width': i === 0 && m.showNut ? 6 : 1.4,
+                    'stroke-linecap': 'square'
+                }));
             }
+            if (!m.showNut) {
+                svg.appendChild(svgEl('text', {
+                    x: L - 12, y: y(1) + 5, 'text-anchor': 'end',
+                    'font-size': 13, 'font-weight': 700, fill: DIAGRAM_INK, 'font-family': 'system-ui, sans-serif'
+                }, `${m.startFret}fr`));
+            }
+
+            // strings, heavier for the low strings
+            for (let s = 0; s < 6; s++) {
+                svg.appendChild(svgEl('line', {
+                    x1: x(s), x2: x(s), y1: T, y2: T + m.rows * FS,
+                    stroke: '#4b5563', 'stroke-width': 2.2 - s * 0.25
+                }));
+            }
+
+            if (m.barre) {
+                svg.appendChild(svgEl('rect', {
+                    x: x(m.barre.from) - 10, y: y(m.barre.row) - 10,
+                    width: (m.barre.to - m.barre.from) * SS + 20, height: 20, rx: 10,
+                    fill: DIAGRAM_INK
+                }));
+                // mark the root where it sits under the barre
+                for (let s = m.barre.from; s <= m.barre.to; s++) {
+                    if (chord.frets[s] === m.barre.fret && m.rootStrings[s]) {
+                        svg.appendChild(svgEl('circle', { cx: x(s), cy: y(m.barre.row), r: 6, fill: ROOT_COLOR }));
+                    }
+                }
+            }
+
+            m.dots.forEach(d => {
+                svg.appendChild(svgEl('circle', {
+                    cx: x(d.string), cy: y(d.row), r: 10, fill: d.root ? ROOT_COLOR : DIAGRAM_INK
+                }));
+            });
+
+            if (showNotes) {
+                chord.stringNotes.forEach((note, s) => {
+                    if (!note) return;
+                    svg.appendChild(svgEl('text', {
+                        x: x(s), y: T + m.rows * FS + 21, 'text-anchor': 'middle',
+                        'font-size': 12, 'font-family': 'system-ui, sans-serif',
+                        'font-weight': m.rootStrings[s] ? 800 : 500,
+                        fill: m.rootStrings[s] ? ROOT_COLOR : '#6b7280'
+                    }, note));
+                });
+            }
+            return svg;
+        }
+
+        // Traditional tab: six lines, high e on top, the chord written as a stacked column of fret numbers
+        function renderTabStaff(chord) {
+            const LS = 16, T = 18, W = 78;
+            const H = T + 5 * LS + 18;
+            const svg = svgEl('svg', {
+                viewBox: `0 0 ${W} ${H}`, class: 'tab-staff-svg', role: 'img',
+                'aria-label': `${chord.name} in tablature`
+            });
+            const lineY = i => T + i * LS; // i = 0 is high e
+
+            for (let i = 0; i < 6; i++) {
+                svg.appendChild(svgEl('line', { x1: 6, x2: W - 4, y1: lineY(i), y2: lineY(i), stroke: '#9ca3af', 'stroke-width': 1.2 }));
+            }
+            svg.appendChild(svgEl('line', { x1: 6, x2: 6, y1: lineY(0), y2: lineY(5), stroke: DIAGRAM_INK, 'stroke-width': 2 }));
+            svg.appendChild(svgEl('line', { x1: W - 4, x2: W - 4, y1: lineY(0), y2: lineY(5), stroke: DIAGRAM_INK, 'stroke-width': 2 }));
+            ['T', 'A', 'B'].forEach((ch, i) => {
+                svg.appendChild(svgEl('text', {
+                    x: 18, y: lineY(1) + i * 20 + 2, 'text-anchor': 'middle', 'font-size': 15,
+                    'font-weight': 800, fill: DIAGRAM_INK, 'font-family': 'Georgia, serif'
+                }, ch));
+            });
+
+            const cx = 50;
+            for (let i = 0; i < 6; i++) {
+                const f = chord.frets[5 - i];
+                const label = f === null ? 'x' : String(f);
+                const w = label.length * 8 + 4;
+                svg.appendChild(svgEl('rect', { x: cx - w / 2, y: lineY(i) - 7, width: w, height: 14, fill: 'white' }));
+                svg.appendChild(svgEl('text', {
+                    x: cx, y: lineY(i) + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700,
+                    'font-family': 'ui-monospace, Menlo, Consolas, monospace',
+                    fill: f === null ? '#9ca3af' : DIAGRAM_INK
+                }, label));
+            }
+            return svg;
+        }
+
+        function updateLiveDiagram(chord) {
+            const panel = document.getElementById('diagramPanel');
+            const body = document.getElementById('liveDiagram');
+            const legend = document.getElementById('diagramLegend');
+            body.replaceChildren();
+
+            if (!chord) {
+                document.getElementById('liveChordName').textContent = '--';
+                document.getElementById('liveDegree').textContent = '';
+                const empty = document.createElement('div');
+                empty.className = 'diagram-empty';
+                empty.textContent = 'Play or click a chord to see how to play it.';
+                body.appendChild(empty);
+                legend.hidden = true;
+                panel.classList.remove('active-glow');
+                return;
+            }
+
+            document.getElementById('liveChordName').textContent = chord.name;
+            document.getElementById('liveDegree').textContent = chord.label;
+            body.appendChild(renderChordBox(chord));
+            body.appendChild(renderTabStaff(chord));
+            legend.hidden = false;
+            panel.classList.add('active-glow');
+        }
+
+        // One shared hover pop-up, built when needed, so thousands of rows stay light
+        // and the pop-up is never cut off by the scrolling list
+        let chordTooltipEl = null;
+        function showChordTooltip(anchor, chord) {
+            if (!chordTooltipEl) {
+                chordTooltipEl = document.createElement('div');
+                chordTooltipEl.className = 'chord-tooltip';
+                document.body.appendChild(chordTooltipEl);
+            }
+            const name = document.createElement('div');
+            name.className = 'chord-tooltip-name';
+            name.textContent = chord.name;
+            chordTooltipEl.replaceChildren(name, renderChordBox(chord, { showNotes: false }));
+
+            const r = anchor.getBoundingClientRect();
+            const tip = chordTooltipEl.getBoundingClientRect();
+            const left = Math.min(Math.max(8, r.left + r.width / 2 - tip.width / 2), window.innerWidth - tip.width - 8);
+            const above = r.top - tip.height - 10;
+            const top = above >= 8 ? above : r.bottom + 10;
+            chordTooltipEl.style.left = `${left}px`;
+            chordTooltipEl.style.top = `${top}px`;
+            chordTooltipEl.classList.add('visible');
+        }
+
+        function hideChordTooltip() {
+            if (chordTooltipEl) chordTooltipEl.classList.remove('visible');
+        }
+
+        // ---------- Show / hide the Current Chord panel ----------
+        const SHOW_DIAGRAM_KEY = 'show_chord_diagram';
+
+        function setDiagramVisible(visible) {
+            document.getElementById('diagramPanel').classList.toggle('hidden-by-user', !visible);
+            document.getElementById('showDiagramInput').checked = visible;
+            try { localStorage.setItem(SHOW_DIAGRAM_KEY, visible ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+        }
+
+        function loadDiagramVisibility() {
+            let visible = true;
+            try { visible = localStorage.getItem(SHOW_DIAGRAM_KEY) !== '0'; } catch (e) { /* storage unavailable */ }
+            setDiagramVisible(visible);
         }
 
         function animateChordProgressBar(rowUniqueId, chordPos, durationSeconds, elapsedSeconds = 0) {
@@ -1471,6 +1753,8 @@
 
         // Initialize display and storage panel on page launch
         populateKeySelect();
+        loadDiagramVisibility();
+        document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
         if (!RATINGS_ENDPOINT) document.getElementById('submitRatingsBtn').style.display = 'none';
         updateSideRatingsPanel();
         generateNewProgressions();

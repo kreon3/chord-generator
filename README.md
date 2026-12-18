@@ -8,7 +8,7 @@ A guitar chord progression trainer that runs entirely in the browser.
 
 - **Random progressions in any key.** Pick from all 12 major keys and 12 (natural) minor keys. Progressions are shown as Roman numerals, with chord names if you want them (e.g. `I (C) ⋮ vi (Am) ⋮ IV (F) ⋮ V (G)`).
 - **Diminished chords optional.** Toggle *Include dim (°)* to allow vii° in major keys or ii° in minor keys.
-- **Guitar tabs.** Hover a chord to see how to play it. The *Current Chord* panel follows along during playback. Common chords use open shapes; the rest use movable barre shapes.
+- **Chord diagrams.** The *Current Chord* panel shows a traditional chord box (finger dots, barres, open ○ and muted × strings, root notes in blue, note names under each string) next to the chord written as tab. It follows along during playback, and hovering any chord shows a small diagram. Common chords use open shapes; the rest use movable barre shapes. Untick *Show Chord Diagram* to hide the panel, for example to practice from memory. The setting is remembered.
 - **Playback.** Plays each chord for one 4/4 bar at your chosen tempo, with a metronome click and a strummed electric-guitar sound. The audio plays the same notes shown in the tab. Click anywhere on a row or chord to jump there.
 - **Infinite loop mode.** Keeps generating new rows as you play, so you can practice changing chords without repeating yourself.
 - **Duplicate detection.** Rows that repeat an earlier progression are highlighted.

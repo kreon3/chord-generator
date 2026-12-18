@@ -18,7 +18,7 @@ function loadEngine() {
     vm.createContext(ctx);
     vm.runInContext(
         html.slice(a, b) +
-        '\nthis.api = { getKeyInfo, MAJOR_KEYS, MINOR_KEYS, QUALITY_INTERVALS, parsePc };',
+        '\nthis.api = { getKeyInfo, MAJOR_KEYS, MINOR_KEYS, QUALITY_INTERVALS, parsePc, chordDiagramModel };',
         ctx
     );
     return ctx.api;
@@ -70,3 +70,68 @@ test('known chords match standard shapes and names', () => {
     assert.deepEqual([...E.getKeyInfo('Am').chords.map(x => x.label)], ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII']);
     assert.equal(E.getKeyInfo('F#').chords[6].name, 'E#dim');
 });
+
+// ---------- chord box diagram layout ----------
+const plain = x => JSON.parse(JSON.stringify(x)); // copy out of the vm realm for deepEqual
+const chordIn = (key, name) => E.getKeyInfo(key).chords.find(c => c.name === name);
+const model = c => plain(E.chordDiagramModel(c.frets, c.rootPc));
+
+test('diagram: open C has no barre, open/muted markers and root dots', () => {
+    const c = chordIn('C', 'C');
+    const m = model(c);
+    assert.equal(m.startFret, 1);
+    assert.equal(m.showNut, true);
+    assert.equal(m.barre, null);
+    assert.deepEqual(m.top, ['x', null, null, 'o', null, 'o']);
+    assert.deepEqual(m.dots, [
+        { string: 1, row: 3, root: true },
+        { string: 2, row: 2, root: false },
+        { string: 4, row: 1, root: true }
+    ]);
+    assert.deepEqual(plain(c.stringNotes), [null, 'C', 'E', 'G', 'C', 'E']);
+});
+
+test('diagram: F is a full barre at the nut', () => {
+    const m = model(chordIn('C', 'F'));
+    assert.deepEqual(m.barre, { fret: 1, row: 1, from: 0, to: 5 });
+    assert.deepEqual(m.dots.map(d => [d.string, d.row]), [[1, 3], [2, 3], [3, 2]]);
+});
+
+test('diagram: Bm barres the A to high e strings at fret 2', () => {
+    const m = model(chordIn('D', 'Bm'));
+    assert.equal(m.startFret, 1);
+    assert.deepEqual(m.barre, { fret: 2, row: 2, from: 1, to: 5 });
+    assert.equal(m.top[0], 'x');
+});
+
+test('diagram: chords up the neck start at their fret, without a nut', () => {
+    const c = chordIn('Bb', 'Eb');
+    assert.deepEqual(plain(c.frets), [null, 6, 8, 8, 8, 6]);
+    const m = model(c);
+    assert.equal(m.startFret, 6);
+    assert.equal(m.showNut, false);
+    assert.deepEqual(m.barre, { fret: 6, row: 1, from: 1, to: 5 });
+    assert.deepEqual(plain(c.stringNotes), [null, 'Eb', 'Bb', 'Eb', 'G', 'Bb']);
+});
+
+for (const key of ALL_KEYS) {
+    test(`${key}: every chord diagram fits the box and shows every fretted note`, () => {
+        for (const c of E.getKeyInfo(key).chords) {
+            const m = E.chordDiagramModel(c.frets, c.rootPc);
+            const where = `${c.name} in ${key}`;
+            for (const d of m.dots) assert.ok(d.row >= 1 && d.row <= m.rows, `${where}: dot off the box`);
+            if (m.barre) assert.ok(m.barre.row >= 1 && m.barre.row <= m.rows, `${where}: barre off the box`);
+            c.frets.forEach((f, s) => {
+                if (f === null || f === 0) return;
+                const onBarre = m.barre && f === m.barre.fret && s >= m.barre.from && s <= m.barre.to;
+                const dot = m.dots.some(d => d.string === s);
+                assert.ok(onBarre !== dot, `${where}: string ${s} should be exactly one of barre/dot`);
+            });
+            assert.ok(m.rootStrings.some(Boolean), `${where}: root not on any string`);
+            c.stringNotes.forEach((n, s) => {
+                assert.equal(n === null, c.frets[s] === null, `${where}: note name mismatch on string ${s}`);
+                if (n) assert.equal(E.parsePc(n), (([40, 45, 50, 55, 59, 64][s] + c.frets[s]) % 12), `${where}: wrong note name`);
+            });
+        }
+    });
+}
