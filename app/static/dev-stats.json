@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T14:10:15-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios, reference recordings, strum patterns and human feel, picking indicator, per-song tempo and style, compact settings bar",
-      "requests": 416,
+      "updated": "2026-12-18T16:48:52-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios, reference recordings, strum patterns and human feel, picking indicator, per-song tempo and style, compact settings bar, tuner",
+      "requests": 451,
       "tokens": {
-        "input": 970,
-        "cacheWrite": 1010966,
-        "cacheRead": 168257324,
-        "output": 400106
+        "input": 1052,
+        "cacheWrite": 1320436,
+        "cacheRead": 181701834,
+        "output": 451850
       },
       "snapshots": [
         {
@@ -165,6 +165,17 @@
             "cacheWrite": 1010966,
             "cacheRead": 168257324,
             "output": 400106
+          }
+        },
+        {
+          "time": "2026-12-18T16:48:52-07:00",
+          "label": "Guitar tuner (#21)",
+          "requests": 451,
+          "tokens": {
+            "input": 1052,
+            "cacheWrite": 1320436,
+            "cacheRead": 181701834,
+            "output": 451850
           }
         }
       ]

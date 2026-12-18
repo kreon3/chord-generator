@@ -19,7 +19,7 @@ vm.runInContext(
     slice('// ---------- Music theory engine', '// ---------- End music theory engine') +
     slice('// ---------- Guitar synth', '// ---------- End guitar synth') +
     slice('// ---------- Listening analysis', '// ---------- End listening analysis') +
-    '\nthis.api = { getKeyInfo, pluckSamples, TONES, fftMagnitudes, analyzeChord, mergeResults };', ctx);
+    '\nthis.api = { getKeyInfo, pluckSamples, TONES, fftMagnitudes, analyzeChord, mergeResults, detectPitch, tunerReading, medianFreq, TUNER_STRINGS };', ctx);
 const E = ctx.api;
 
 const SR = 48000, FFT = 16384, BIN = SR / FFT;
@@ -136,4 +136,73 @@ test('nothing heard in any moment means nothing heard', () => {
     assert.equal(m.heardAnything, false);
     assert.equal(m.score, 0);
     assert.equal(E.mergeResults([], exp).heardAnything, false);
+});
+
+
+// ---- Tuner ----
+// A single plucked string through the app's own synth, a little after the attack (like a ringing string)
+function pluckWindow(freq, toneId = 'acoustic', startSec = 0.25, n = 4096, seed = 3) {
+    // the synth makes a nearby pitch plus a playback rate; resample like the browser does
+    const { samples, rate } = E.pluckSamples(SR, freq, E.TONES[toneId], 1.4, seed);
+    const start = Math.floor(startSec * SR);
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+        const pos = (start + i) * rate, k = Math.floor(pos), fr = pos - k;
+        out[i] = (samples[k] || 0) * (1 - fr) + (samples[k + 1] || 0) * fr;
+    }
+    return out;
+}
+const cents = (a, b) => 1200 * Math.log2(a / b);
+
+test('tuner: finds every open string within 2 cents, including when it is out of tune', () => {
+    for (const toneId of ['acoustic', 'nylon', 'clean']) {
+        for (const midi of STRING_MIDI) {
+            for (const off of [-35, -8, 0, 12, 40]) {
+                const f = hz(midi + off / 100);
+                const r = E.detectPitch(pluckWindow(f, toneId), SR);
+                assert.ok(r, `${toneId} midi ${midi} ${off}c: nothing detected`);
+                assert.ok(Math.abs(cents(r.freq, f)) < 2, `${toneId} midi ${midi} ${off}c: got ${r.freq.toFixed(2)} for ${f.toFixed(2)}`);
+                assert.ok(r.clarity > 0.8);
+            }
+        }
+    }
+});
+
+test('tuner: no octave mistakes on the low strings, and later in the ring', () => {
+    for (const midi of [40, 45, 50]) {
+        for (const t of [0.1, 0.5, 0.9]) {
+            const f = hz(midi);
+            const r = E.detectPitch(pluckWindow(f, 'acoustic', t), SR);
+            assert.ok(r && Math.abs(cents(r.freq, f)) < 3, `midi ${midi} at ${t}s: ${r && r.freq}`);
+        }
+    }
+});
+
+test('tuner: silence and noise give no reading', () => {
+    assert.equal(E.detectPitch(new Float32Array(4096), SR), null);
+    const r = rng(9), noise = Float32Array.from({ length: 4096 }, () => (r() * 2 - 1) * 0.3);
+    assert.equal(E.detectPitch(noise, SR), null);
+    const quiet = pluckWindow(hz(45)).map(v => v * 0.0005);
+    assert.equal(E.detectPitch(quiet, SR), null);
+});
+
+test('tuner reading: nearest string, cents sharp or flat, and a picked string', () => {
+    const a = E.tunerReading(hz(45 + 0.12));                 // A string 12 cents sharp
+    assert.equal(a.note, 'A'); assert.equal(a.octave, 2); assert.equal(a.string, 1);
+    assert.equal(a.stringCents, 12); assert.equal(a.cents, 12);
+    assert.ok(Math.abs(a.targetFreq - 110) < 1e-9);
+    const b = E.tunerReading(hz(59 - 0.3));                  // B string 30 cents flat
+    assert.equal(b.string, 4); assert.equal(b.stringCents, -30);
+    const low = E.tunerReading(hz(38));                      // D2: two semitones under low E
+    assert.equal(low.string, 0); assert.equal(low.stringCents, -200); assert.equal(low.note, 'D');
+    const picked = E.tunerReading(hz(43), 1);                // G2, but the player picked the A string
+    assert.equal(picked.string, 1); assert.equal(picked.stringCents, -200);
+    assert.equal(E.tunerReading(hz(64)).note, 'E');
+    assert.equal(E.tunerReading(hz(64)).octave, 4);
+    assert.deepEqual([...E.TUNER_STRINGS].map(s => s.midi), STRING_MIDI);
+});
+
+test('tuner: median smoothing ignores one stray reading', () => {
+    assert.equal(E.medianFreq([110, 110.2, 220, 109.9, 110.1]), 110.1);
+    assert.equal(E.medianFreq([]), null);
 });

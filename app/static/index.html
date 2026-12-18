@@ -909,6 +909,44 @@
         .settings-bar .style-field { flex: 1 1 180px; max-width: 260px; }
         .settings-bar .tone-select { flex: 1 1 150px; width: auto; min-width: 0; max-width: 220px; font-size: 0.85rem; }
         .settings-bar .shortcut-hint { margin: 0 0 8px auto; font-size: 0.72rem; }
+        .container > .tuner-panel { order: 1; }
+        .tuner-panel { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 10px 14px 12px; margin-bottom: 12px; }
+        .tuner-panel[hidden] { display: none; }
+        .tuner-head { display: flex; align-items: flex-end; gap: 12px; }
+        .tuner-head .section-title { color: #94a3b8; margin: 0 auto 8px 0; }
+        .tuner-input-field { --control-h: 32px; width: 220px; }
+        .tuner-input-field > label { color: #94a3b8; font-size: 0.72rem; }
+        .tuner-input-field select { font-size: 0.82rem; }
+        .tuner-close { min-height: 32px; width: 32px; padding: 0; background: #1e293b; font-size: 1.2rem; }
+        .tuner-main { display: flex; align-items: center; gap: 22px; margin: 6px 0 10px; }
+        .tuner-note { width: 108px; text-align: center; font-size: 4rem; font-weight: 800; line-height: 1; color: #f8fafc; }
+        .tuner-note sub { font-size: 1.3rem; font-weight: 600; color: #94a3b8; vertical-align: baseline; margin-left: 2px; }
+        .tuner-note.ok { color: #4ade80; }
+        .tuner-meter { flex: 1; min-width: 0; }
+        .tuner-scale { display: flex; justify-content: space-between; font-size: 0.7rem; color: #64748b; margin-bottom: 3px; }
+        .tuner-track { position: relative; height: 26px; border-radius: 13px; background: linear-gradient(90deg, #7f1d1d, #78350f 30%, #1e293b 45%, #1e293b 55%, #78350f 70%, #7f1d1d); }
+        .tuner-zone { position: absolute; left: 45%; width: 10%; top: 0; bottom: 0; background: rgba(74, 222, 128, 0.35); border-left: 1px solid #4ade80; border-right: 1px solid #4ade80; }
+        .tuner-needle { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; left: 50%; border-radius: 2px; background: #f8fafc; box-shadow: 0 0 6px rgba(255,255,255,.6); transition: left 0.12s ease-out; opacity: 0.25; }
+        .tuner-needle.live { opacity: 1; }
+        .tuner-needle.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+        .tuner-status { margin-top: 8px; font-size: 0.95rem; font-weight: 600; }
+        .tuner-status.ok { color: #4ade80; }
+        .tuner-freq { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .tuner-strings { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tuner-strings button { min-height: 40px; flex: 1 1 0; min-width: 52px; padding: 0 6px; background: #1e293b; color: #e2e8f0; font-size: 0.95rem; line-height: 1.1; border: 1px solid #334155; }
+        .tuner-strings button small { display: block; font-size: 0.62rem; font-weight: 500; color: #94a3b8; }
+        .tuner-strings button.target { border-color: #38bdf8; box-shadow: inset 0 0 0 1px #38bdf8; }
+        .tuner-strings button.locked { background: #0c4a6e; }
+        .tuner-strings button.tuned::after { content: " ✓"; color: #4ade80; }
+        .tuner-strings button.auto { flex: 0 0 auto; }
+        .tuner-strings button.auto.on { background: #0c4a6e; border-color: #38bdf8; }
+        @media (max-width: 600px) {
+            .tuner-head { flex-wrap: wrap; }
+            .tuner-input-field { width: auto; flex: 1 1 140px; }
+            .tuner-main { gap: 12px; }
+            .tuner-note { width: 76px; font-size: 3rem; }
+            .tuner-strings button { min-width: 44px; }
+        }
         .container > .control-section { min-width: 0; }
         .line-label {
             z-index: 2;
@@ -1247,6 +1285,7 @@
                     <div class="settings-row">
                         <label class="toggle" title="Metronome click on every beat"><input type="checkbox" id="playMetronomeInput" checked> Click</label>
                         <label class="toggle" title="Play the guitar"><input type="checkbox" id="playChordsInput" checked> Guitar</label>
+                        <label class="toggle" title="Open a tuner that listens to your guitar through the microphone or a Rocksmith cable"><input type="checkbox" id="tunerInput" onchange="setTuner(this.checked)"> Tuner</label>
                         <select id="toneInput" class="tone-select" aria-label="Guitar tone" title="Guitar tone" onchange="saveTone(this.value)">
                             <option value="acoustic">Acoustic (steel string)</option>
                             <option value="nylon">Classical (nylon)</option>
@@ -1256,6 +1295,27 @@
                         </select>
                     </div>
                 </div>
+            </section>
+
+            <section class="tuner-panel" id="tunerPanel" hidden aria-labelledby="tunerTitle">
+                <div class="tuner-head">
+                    <h2 class="section-title" id="tunerTitle">Tuner · standard tuning</h2>
+                    <div class="field tuner-input-field">
+                        <label for="tunerInputSelect">Input</label>
+                        <select id="tunerInputSelect" onchange="changeListenInput(this.value)"></select>
+                    </div>
+                    <button type="button" class="tuner-close" onclick="setTuner(false)" aria-label="Close the tuner">×</button>
+                </div>
+                <div class="tuner-main">
+                    <div class="tuner-note"><span id="tunerNote">–</span><sub id="tunerOctave"></sub></div>
+                    <div class="tuner-meter">
+                        <div class="tuner-scale" aria-hidden="true"><span>−50</span><span>flat</span><span>0</span><span>sharp</span><span>+50</span></div>
+                        <div class="tuner-track" aria-hidden="true"><div class="tuner-zone"></div><div class="tuner-needle" id="tunerNeedle"></div></div>
+                        <div class="tuner-status" id="tunerStatus" aria-live="polite">Pluck one open string and let it ring.</div>
+                        <div class="tuner-freq" id="tunerFreq"></div>
+                    </div>
+                </div>
+                <div class="tuner-strings" id="tunerStrings" role="group" aria-label="Strings: click one to hear its pitch and tune to it"></div>
             </section>
 
             <section class="control-section" aria-labelledby="listenTitle">
@@ -1992,6 +2052,72 @@
             const heardCount = notes.filter(n => n.heard).length;
             const score = Math.max(0, Math.round(100 * heardCount / Math.max(1, notes.length) - 15 * extras.length));
             return { heardAnything: true, notes, extras, score };
+        }
+
+        // ---- Tuner: pitch of a single string from the waveform ----
+        // McLeod pitch method: normalized square-difference function over the time-domain samples, first
+        // strong peak, refined with a parabola. Returns { freq, clarity } (clarity 0..1) or null for silence/noise.
+        function detectPitch(samples, sampleRate, minHz = 60, maxHz = 1050) {
+            const n = samples.length;
+            let mean = 0;
+            for (let i = 0; i < n; i++) mean += samples[i];
+            mean /= n;
+            let energy = 0;
+            const x = new Float32Array(n);
+            for (let i = 0; i < n; i++) { x[i] = samples[i] - mean; energy += x[i] * x[i]; }
+            if (Math.sqrt(energy / n) < 0.004) return null;               // too quiet to be a string
+            const minLag = Math.max(2, Math.floor(sampleRate / maxHz));
+            const maxLag = Math.min(Math.floor(n / 2), Math.ceil(sampleRate / minHz));
+            const nsdf = new Float32Array(maxLag + 2);
+            for (let lag = minLag - 1; lag <= maxLag + 1; lag++) {
+                let acf = 0, m = 0;
+                for (let i = 0; i + lag < n; i++) { acf += x[i] * x[i + lag]; m += x[i] * x[i] + x[i + lag] * x[i + lag]; }
+                nsdf[lag] = m > 0 ? 2 * acf / m : 0;
+            }
+            // positive-going peaks after the first zero crossing
+            const peaks = [];
+            let lag = minLag;
+            while (lag <= maxLag && nsdf[lag] > 0) lag++;
+            for (; lag <= maxLag; lag++) {
+                if (nsdf[lag] > 0 && nsdf[lag] >= nsdf[lag - 1] && nsdf[lag] > nsdf[lag + 1]) peaks.push(lag);
+            }
+            if (!peaks.length) return null;
+            const best = Math.max(...peaks.map(p => nsdf[p]));
+            if (best < 0.6) return null;                                   // no clear periodicity
+            const p = peaks.find(q => nsdf[q] >= 0.9 * best);              // first strong peak = the fundamental
+            const a = nsdf[p - 1], b = nsdf[p], c = nsdf[p + 1];
+            const shift = (a - c) / (2 * (a - 2 * b + c)) || 0;
+            return { freq: sampleRate / (p + Math.max(-0.5, Math.min(0.5, shift))), clarity: b };
+        }
+
+        // Standard tuning, low E to high e (MIDI notes)
+        const TUNER_STRINGS = [
+            { name: 'E', label: '⑥ low E', midi: 40 }, { name: 'A', label: '⑤ A', midi: 45 },
+            { name: 'D', label: '④ D', midi: 50 }, { name: 'G', label: '③ G', midi: 55 },
+            { name: 'B', label: '② B', midi: 59 }, { name: 'e', label: '① high e', midi: 64 }
+        ];
+        const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+
+        // What the tuner shows for a frequency: the nearest note and how far off it is, and the nearest
+        // string (or the string the player picked) with its offset in cents. Negative cents = flat.
+        function tunerReading(freq, lockedString = null) {
+            const midiExact = freqToMidi(freq);
+            const midi = Math.round(midiExact);
+            const string = lockedString !== null ? lockedString
+                : TUNER_STRINGS.reduce((bi, s, i) => Math.abs(s.midi - midiExact) < Math.abs(TUNER_STRINGS[bi].midi - midiExact) ? i : bi, 0);
+            const target = TUNER_STRINGS[string];
+            return {
+                freq, note: PC_NAMES[((midi % 12) + 12) % 12], octave: Math.floor(midi / 12) - 1,
+                cents: Math.round((midiExact - midi) * 100),
+                string, targetFreq: midiToFreq(target.midi),
+                stringCents: Math.round((midiExact - target.midi) * 100)
+            };
+        }
+
+        // Middle of the last few readings, so one noisy frame doesn't make the needle jump
+        function medianFreq(list) {
+            const v = list.slice().sort((a, b) => a - b);
+            return v.length ? v[Math.floor(v.length / 2)] : null;
         }
 
         // ---------- End listening analysis ----------
@@ -3630,7 +3756,7 @@
         function stopListening() {
             listening = false;
             clearInterval(listenTimer);
-            teardownInput();
+            if (!tunerOn) teardownInput();
             liveHeard = null; lastHeardSig = '';
             document.getElementById('liveHeard').hidden = true;
             document.getElementById('listenStatus').hidden = true;
@@ -3709,14 +3835,24 @@
             } else if ([...select.options].some(o => o.value === keep)) {
                 select.value = keep;
             }
+            syncTunerInputs();
         }
 
         async function changeListenInput(value) {
             listenSource = value;
             try { localStorage.setItem(INPUT_KEY, value); } catch (e) { /* storage unavailable */ }
-            if (listening) {
+            document.getElementById('audioInputSelect').value = value;
+            if (listening || tunerOn) {
                 const ok = await startInput(value);
-                if (!ok) setListening(false);
+                if (!ok) {
+                    if (listening) setListening(false);
+                    if (tunerOn) showTunerIdle(document.getElementById('listenMessage').textContent);
+                }
+            }
+            syncTunerInputs();
+            if (tunerOn) {
+                showTunerIdle(value === 'demo' ? TUNER_DEMO_HINT : TUNER_HINT);
+                startTunerDemo();
             }
         }
 
@@ -3725,6 +3861,169 @@
             try { saved = localStorage.getItem(INPUT_KEY); } catch (e) { /* storage unavailable */ }
             if (saved === 'demo') { listenSource = 'demo'; document.getElementById('audioInputSelect').value = 'demo'; }
             else if (saved) listenSource = saved; // a device id: offered once permission shows the list
+        }
+
+        // ---------- Tuner ----------
+        let tunerOn = false, tunerTimer = null, tunerDemoTimer = null;
+        let tunerLock = null;            // string index the player picked, or null for the nearest string
+        let tunerHistory = [], tunerLastSeen = 0, tunerInTuneSince = 0;
+        const tunedStrings = new Set();
+        const TUNER_HINT = 'Pluck one open string and let it ring.';
+        const TUNER_DEMO_HINT = 'Demo: the app plucks strings that are a little out of tune.';
+
+        function buildTunerStrings() {
+            const buttons = TUNER_STRINGS.map((st, i) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.dataset.string = i;
+                b.title = `Hear ${st.label} (${midiToFreq(st.midi).toFixed(2)} Hz) and tune to it`;
+                const sm = document.createElement('small');
+                sm.textContent = `${st.label.split(' ')[0]} ${midiToFreq(st.midi).toFixed(1)} Hz`;
+                b.append(st.name, sm);
+                b.onclick = () => { tunerLock = i; playReferenceString(i); updateTunerButtons(); };
+                return b;
+            });
+            const auto = document.createElement('button');
+            auto.type = 'button';
+            auto.className = 'auto on';
+            auto.id = 'tunerAuto';
+            auto.textContent = 'Auto';
+            auto.title = 'Tune whichever string is closest';
+            auto.onclick = () => { tunerLock = null; updateTunerButtons(); };
+            document.getElementById('tunerStrings').replaceChildren(...buttons, auto);
+        }
+
+        function updateTunerButtons(target = null) {
+            document.querySelectorAll('#tunerStrings button[data-string]').forEach(b => {
+                const i = Number(b.dataset.string);
+                b.classList.toggle('target', i === (tunerLock ?? target));
+                b.classList.toggle('locked', i === tunerLock);
+                b.classList.toggle('tuned', tunedStrings.has(i));
+            });
+            document.getElementById('tunerAuto').classList.toggle('on', tunerLock === null);
+        }
+
+        function playReferenceString(i) {
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const ev = [{ string: i, freq: midiToFreq(TUNER_STRINGS[i].midi), start: 0, end: 2.6, gain: 0.55, bright: 0.85 }];
+            playPlan(audioCtx, masterGain, audioCtx.currentTime + 0.03, ev, document.getElementById('toneInput').value, toneChains, pluckCache);
+        }
+
+        function syncTunerInputs() {
+            const from = document.getElementById('audioInputSelect');
+            const to = document.getElementById('tunerInputSelect');
+            to.replaceChildren(...[...from.options].map(o => new Option(o.textContent, o.value)));
+            to.value = from.value;
+        }
+
+        async function setTuner(on) {
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('tunerInput').checked = on;
+            document.getElementById('tunerPanel').hidden = !on;
+            if (!on) return stopTuner();
+            syncTunerInputs();
+            const ok = await startInput(listenSource);
+            syncTunerInputs();
+            if (!ok) { showTunerIdle(document.getElementById('listenMessage').textContent); return; }
+            tunerOn = true;
+            tunerHistory = [];
+            showTunerIdle(listenSource === 'demo' ? TUNER_DEMO_HINT : TUNER_HINT);
+            clearInterval(tunerTimer);
+            tunerTimer = setInterval(tunerTick, 70);
+            startTunerDemo();
+        }
+
+        function stopTuner() {
+            tunerOn = false;
+            clearInterval(tunerTimer);
+            stopTunerDemo();
+            if (!listening) teardownInput();
+        }
+
+        // Demo input: pluck a string up to 30 cents out of tune (sometimes spot on) every few seconds
+        function startTunerDemo() {
+            stopTunerDemo();
+            if (!tunerOn || listenSource !== 'demo') return;
+            const pluck = () => {
+                const i = tunerLock ?? Math.floor(Math.random() * 6);
+                const off = Math.random() < 0.25 ? 0 : (Math.random() * 60 - 30);
+                const freq = midiToFreq(TUNER_STRINGS[i].midi + off / 100);
+                playPlan(audioCtx, demoBus, audioCtx.currentTime + 0.03, [{ string: i, freq, start: 0, end: 2.8, gain: 0.6, bright: 0.85 }],
+                         document.getElementById('toneInput').value, demoChains, pluckCache);
+            };
+            pluck();
+            tunerDemoTimer = setInterval(pluck, 3000);
+        }
+        function stopTunerDemo() { clearInterval(tunerDemoTimer); tunerDemoTimer = null; }
+
+        function showTunerIdle(message) {
+            const note = document.getElementById('tunerNote');
+            note.textContent = '–';
+            note.parentElement.className = 'tuner-note';
+            document.getElementById('tunerOctave').textContent = '';
+            const needle = document.getElementById('tunerNeedle');
+            needle.className = 'tuner-needle';
+            needle.style.left = '50%';
+            const st = document.getElementById('tunerStatus');
+            st.textContent = message;
+            st.className = 'tuner-status';
+            document.getElementById('tunerFreq').textContent = '';
+            updateTunerButtons();
+        }
+
+        function tunerTick() {
+            if (!tunerOn || !analyser) return;
+            const buf = new Float32Array(analyser.fftSize);
+            analyser.getFloatTimeDomainData(buf);
+            const r = detectPitch(buf.subarray(buf.length - 4096), audioCtx.sampleRate);
+            const now = performance.now();
+            if (!r) {
+                if (now - tunerLastSeen > 1500 && tunerHistory.length) {
+                    tunerHistory = [];
+                    showTunerIdle(listenSource === 'demo' ? TUNER_DEMO_HINT : TUNER_HINT);
+                }
+                return;
+            }
+            const prev = medianFreq(tunerHistory);           // a new note (over a semitone away) starts afresh
+            if (prev && Math.abs(freqToMidi(r.freq) - freqToMidi(prev)) > 1) tunerHistory = [];
+            tunerHistory.push(r.freq);
+            if (tunerHistory.length > 5) tunerHistory.shift();
+            tunerLastSeen = now;
+            showTunerReading(tunerReading(medianFreq(tunerHistory), tunerLock), now);
+        }
+
+        function showTunerReading(t, now) {
+            const st = TUNER_STRINGS[t.string];
+            const c = t.stringCents;
+            const ok = Math.abs(c) <= 5;
+            document.getElementById('tunerNote').textContent = t.note;
+            document.getElementById('tunerNote').parentElement.className = 'tuner-note' + (ok ? ' ok' : '');
+            document.getElementById('tunerOctave').textContent = t.octave;
+            const needle = document.getElementById('tunerNeedle');
+            needle.style.left = `${50 + Math.max(-50, Math.min(50, c))}%`;
+            needle.className = 'tuner-needle live' + (ok ? ' ok' : '');
+            let text;
+            if (ok) text = `In tune: ${st.label}`;
+            else if (Math.abs(c) >= 100) {
+                const semis = Math.round(Math.abs(c) / 100);
+                text = `That's ${t.note}${t.octave}, ${semis} semitone${semis > 1 ? 's' : ''} ${c > 0 ? 'above' : 'below'} ${st.label}: tune ${c > 0 ? 'down' : 'up'}`;
+            } else text = `${Math.abs(c)} cents ${c > 0 ? 'sharp' : 'flat'}: tune ${st.label} ${c > 0 ? 'down' : 'up'}`;
+            const status = document.getElementById('tunerStatus');
+            status.textContent = text;
+            status.className = 'tuner-status' + (ok ? ' ok' : '');
+            document.getElementById('tunerFreq').textContent =
+                `${t.freq.toFixed(1)} Hz · target ${st.label} ${t.targetFreq.toFixed(2)} Hz${tunerLock !== null ? ' (picked)' : ''}`;
+            // a string counts as tuned once it has stayed within ±5 cents for half a second
+            if (ok) {
+                if (!tunerInTuneSince) tunerInTuneSince = now;
+                if (now - tunerInTuneSince > 500) tunedStrings.add(t.string);
+            } else {
+                tunerInTuneSince = 0;
+                if (Math.abs(c) > 15) tunedStrings.delete(t.string);
+            }
+            updateTunerButtons(t.string);
         }
 
         // Demo input: the app strums into the analyser, and a third of the time makes one mistake
@@ -4034,6 +4333,7 @@
         loadDiagramVisibility();
         loadShowFrequencies();
         loadShowPicking();
+        buildTunerStrings();
         loadDevStats();
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
         if (!RATINGS_ENDPOINT) document.getElementById('submitRatingsBtn').style.display = 'none';
