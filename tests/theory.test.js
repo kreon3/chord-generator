@@ -251,3 +251,52 @@ test('every public-domain song can be played in every key', () => {
         }
     }
 });
+
+// ---------- arpeggio patterns ----------
+const ARP = (() => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'index.html'), 'utf8');
+    const c = {};
+    vm.createContext(c);
+    vm.runInContext(html.slice(html.indexOf(START), html.indexOf(END)) + '\nthis.api = { ARPEGGIO_PATTERNS, arpeggioStrings, PD_SONGS, getKeyInfo };', c);
+    return c.api;
+})();
+
+test('arpeggio patterns: one bar of 4 or 8 steps using B, A and strings 1-3', () => {
+    for (const [id, p] of Object.entries(ARP.ARPEGGIO_PATTERNS)) {
+        assert.ok([4, 8].includes(p.steps.length), id);
+        assert.equal(p.steps[0], 'B', `${id} starts on the bass`);
+        p.steps.forEach(t => assert.ok(['B', 'A', 1, 2, 3].includes(t), `${id}: ${t}`));
+        assert.ok(p.name && p.tip);
+    }
+});
+
+test('open C, Travis picking: bass C, alternate E, treble from the right strings', () => {
+    const c = ARP.getKeyInfo('C').chords[0]; // x32010
+    const strings = [...ARP.arpeggioStrings(c.frets, 'travis')];
+    assert.deepEqual(strings, [1, 3, 2, 4, 1, 5, 2, 4]);
+    assert.deepEqual(strings.map(s => c.stringNotes[s]), ['C', 'G', 'E', 'C', 'C', 'E', 'E', 'C']);
+});
+
+test('every song chord in every key: each step lands on a played string, bass is the lowest', () => {
+    const keys = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Am', 'Em'];
+    for (const song of ARP.PD_SONGS) {
+        assert.ok(ARP.ARPEGGIO_PATTERNS[song.arpeggio], `${song.title}: suggested pattern ${song.arpeggio}`);
+        for (const key of keys) {
+            for (const d of new Set(song.rows.flat())) {
+                const chord = ARP.getKeyInfo(key).chords[d];
+                const lowest = chord.frets.findIndex(f => f !== null);
+                for (const id of Object.keys(ARP.ARPEGGIO_PATTERNS)) {
+                    const strings = ARP.arpeggioStrings(chord.frets, id);
+                    strings.forEach(s => assert.notEqual(chord.frets[s], null, `${chord.name} ${id}: muted string ${s}`));
+                    assert.equal(strings[0], lowest, `${chord.name} ${id}: bass on the lowest string`);
+                }
+            }
+        }
+    }
+});
+
+test('a muted treble string falls back to the next playable string down', () => {
+    const bdim = ARP.getKeyInfo('C').chords[6]; // x2343x: high e muted
+    const strings = [...ARP.arpeggioStrings(bdim.frets, 'simple')]; // B 3 2 1
+    assert.deepEqual(strings, [1, 3, 4, 4]);
+});
