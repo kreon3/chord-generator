@@ -1,28 +1,30 @@
-# Chord Generator — development tasks
-# Requires: python3 (test server), node >= 18 (tests), curl (smoke test)
+# Everyday commands. Run "make" or "make help" to see them.
+-include .testserver
+SERVER_CMD = $(if $(TEST_HOST),ssh $(TEST_HOST) '$(TEST_DIR)/current/scripts/testserver.sh $(TEST_DIR)',$(TEST_DIR)/current/scripts/testserver.sh $(TEST_DIR))
 
-PORT ?= 8000
-SMOKE_PORT ?= 8765
-HOST ?= 127.0.0.1
+.PHONY: help dev test setup-test-server push server-status server-logs server-start server-stop server-restart
 
-.DEFAULT_GOAL := help
-.PHONY: help serve open test smoke check
+help:
+	@echo "make dev                run the app locally at http://localhost:8001"
+	@echo "make test               run the test suite"
+	@echo "make setup-test-server  one-time: create the test server (TARGET=user@host:/path for a remote one)"
+	@echo "make push               test, then push committed code to the test server (deploys it)"
+	@echo "make server-status      is the test server running? which release?"
+	@echo "make server-logs        last 50 lines of the test server log"
+	@echo "make server-start | server-stop | server-restart"
 
-help: ## List available targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-8s %s\n", $$1, $$2}'
+dev:
+	python3 app/server.py
 
-serve: ## Run a local test server at http://HOST:PORT (Ctrl+C to stop)
-	@echo "Serving on http://$(HOST):$(PORT)/  (Ctrl+C to stop)"
-	@python3 -m http.server $(PORT) --bind $(HOST)
+test:
+	python3 -m unittest discover -s tests -v
 
-open: ## Open the local test server in your browser (run `make serve` first)
-	@python3 -m webbrowser "http://$(HOST):$(PORT)/"
+setup-test-server:
+	bash scripts/setup-test-server.sh $(TARGET)
 
-test: ## Run unit tests for the chord theory engine
-	@node --test tests/*.test.js
+push:
+	bash scripts/push.sh
 
-smoke: ## Start a throwaway server, check the app is served, then stop it
-	@bash scripts/smoke-test.sh $(SMOKE_PORT)
-
-check: test smoke ## Run all tests (use before pushing)
+server-status server-logs server-start server-stop server-restart:
+	@test -n "$(TEST_DIR)" || { echo "No test server yet - run: make setup-test-server"; exit 1; }
+	@$(SERVER_CMD) $(subst server-,,$@)

@@ -1,5 +1,5 @@
 // Unit tests for the music theory engine embedded in index.html.
-// Run with: node --test tests/*.test.js   (or `make test`)
+// Run with: node --test tests/theory.test.js   (make test runs it via tests/test_theory.py)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,7 +10,7 @@ const START = '// ---------- Music theory engine';
 const END = '// ---------- End music theory engine';
 
 function loadEngine() {
-    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'index.html'), 'utf8');
     const a = html.indexOf(START);
     const b = html.indexOf(END);
     assert.ok(a !== -1 && b > a, 'theory engine markers not found in index.html');
