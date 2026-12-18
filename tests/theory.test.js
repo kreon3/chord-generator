@@ -300,3 +300,43 @@ test('a muted treble string falls back to the next playable string down', () => 
     const strings = [...ARP.arpeggioStrings(bdim.frets, 'simple')]; // B 3 2 1
     assert.deepEqual(strings, [1, 3, 4, 4]);
 });
+
+// ---- Reference recordings for public-domain songs ----
+const REC = (() => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'index.html'), 'utf8');
+    const c = {};
+    vm.createContext(c);
+    vm.runInContext(html.slice(html.indexOf(START), html.indexOf(END)) + '\nthis.api = { PD_SONGS, recordingInfo, RECORDING_LICENSES };', c);
+    return c.api;
+})();
+
+test('every song states whether it has a reference recording', () => {
+    for (const song of REC.PD_SONGS) {
+        assert.ok('recording' in song, `${song.id} has no recording field (use null when there is none)`);
+    }
+    assert.equal(REC.PD_SONGS.filter(s => s.recording).length, REC.PD_SONGS.length, 'every song has a recording');
+});
+
+test('recording links are valid Wikimedia Commons upload paths (hash matches the file name)', () => {
+    const crypto = require('node:crypto');
+    for (const song of REC.PD_SONGS.filter(s => s.recording)) {
+        const m = song.recording.path.match(/^([0-9a-f])\/([0-9a-f]{2})\/([^/]+)$/);
+        assert.ok(m, `${song.id}: path looks wrong: ${song.recording.path}`);
+        const md5 = crypto.createHash('md5').update(m[3], 'utf8').digest('hex');
+        assert.equal(m[1], md5[0], `${song.id}: first hash directory`);
+        assert.equal(m[2], md5.slice(0, 2), `${song.id}: second hash directory`);
+        assert.match(m[3], /\.(ogg|oga|mp3|opus)$/, `${song.id}: audio file type`);
+    }
+});
+
+test('every recording is public domain and credited', () => {
+    for (const song of REC.PD_SONGS.filter(s => s.recording)) {
+        assert.ok(['gov', 'old', 'self'].includes(song.recording.license), `${song.id}: license must be gov, old or self`);
+        assert.ok(song.recording.performer && song.recording.performer.length > 3, `${song.id}: performer credit`);
+        const info = REC.recordingInfo(song);
+        assert.ok(info.url.startsWith('https://upload.wikimedia.org/wikipedia/commons/'));
+        assert.equal(info.page, 'https://commons.wikimedia.org/wiki/File:' + song.recording.path.split('/').pop());
+        assert.ok(/public domain/i.test(info.license));
+    }
+    assert.equal(REC.recordingInfo({ recording: null }), null);
+});
