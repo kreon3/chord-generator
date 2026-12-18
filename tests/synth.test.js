@@ -12,8 +12,8 @@ const b = html.indexOf('// ---------- End guitar synth');
 assert.ok(a !== -1 && b > a, 'guitar synth markers not found in index.html');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(html.slice(a, b) + '\nthis.api = { pluckSamples, TONES };', ctx);
-const { pluckSamples, TONES } = ctx.api;
+vm.runInContext(html.slice(a, b) + '\nthis.api = { pluckSamples, TONES, STRUM_PATTERNS, planStrum, planArpeggio, roomImpulse };', ctx);
+const { pluckSamples, TONES, STRUM_PATTERNS, planStrum, planArpeggio, roomImpulse } = ctx.api;
 
 const SR = 44100;
 const GUITAR = [82.41, 110, 146.83, 196, 246.94, 329.63, 440, 659.26];
@@ -86,4 +86,83 @@ test('same seed gives the same pluck (cacheable); different seed differs', () =>
     const z = pluckSamples(SR, 110, TONES.acoustic, 0.1, 43).samples;
     assert.deepEqual([...x.slice(0, 500)], [...y.slice(0, 500)]);
     assert.notDeepEqual([...x.slice(0, 500)], [...z.slice(0, 500)]);
+});
+
+// ---- Strum patterns, human feel and room sound ----
+// Open C: x 3 2 0 1 0 -> strings 1..5 played (0 = low E muted)
+const C_FREQS = [null, 130.81, 164.81, 196, 261.63, 329.63];
+const BAR = 2; // seconds (120 BPM)
+const plain = x => JSON.parse(JSON.stringify(x));
+
+test('strum patterns are one bar of eighth notes using known strokes', () => {
+    for (const [id, p] of Object.entries(STRUM_PATTERNS)) {
+        assert.equal(p.steps.length, 8, id);
+        assert.match(p.steps, /^[DUBAC-]+$/, id);
+        assert.ok(p.name && p.tip, id);
+    }
+});
+
+test('folk strum: downstrokes hit every string low to high, upstrokes the top four high to low', () => {
+    const ev = plain(planStrum(C_FREQS, 'D-DU-UDU', BAR, 3, 0.015));
+    const step = BAR / 8;
+    const byHit = new Map();
+    ev.forEach(e => { const i = Math.round(e.start / step - 0.2); (byHit.get(i) || byHit.set(i, []).get(i)).push(e); });
+    assert.deepEqual([...byHit.keys()].sort((a, b) => a - b), [0, 2, 3, 5, 6, 7]);
+    for (const i of [0, 2, 6]) assert.deepEqual(byHit.get(i).map(e => e.string), [1, 2, 3, 4, 5], `down at ${i}`);
+    for (const i of [3, 5, 7]) assert.deepEqual(byHit.get(i).map(e => e.string), [5, 4, 3, 2], `up at ${i}`);
+    const avg = i => byHit.get(i).reduce((t, e) => t + e.gain, 0) / byHit.get(i).length;
+    assert.ok(avg(3) < avg(2) && avg(7) < avg(6), 'upstrokes are softer than downstrokes');
+    assert.ok(avg(0) > avg(6), 'beat 1 is the strongest');
+});
+
+test('a string rings until it is struck again, or to the end of the bar', () => {
+    const ev = plain(planStrum(C_FREQS, 'D-DU-UDU', BAR, 9, 0.015));
+    for (const s of [1, 2, 3, 4, 5]) {
+        const mine = ev.filter(e => e.string === s);
+        for (let k = 0; k < mine.length; k++) {
+            assert.equal(mine[k].end, k + 1 < mine.length ? mine[k + 1].start : BAR);
+            assert.ok(mine[k].end > mine[k].start);
+        }
+    }
+});
+
+test('timing stays within ±10 ms of the grid, with the downbeat on time; same seed, same bar', () => {
+    const step = BAR / 8;
+    for (let seed = 1; seed < 30; seed++) {
+        const ev = plain(planStrum(C_FREQS, 'D-D-D-D-', BAR, seed, 0));
+        ev.forEach(e => {
+            const i = Math.round(e.start / step);
+            assert.ok(Math.abs(e.start - i * step) <= 0.0101, `seed ${seed}: ${e.start}`);
+            if (i === 0) assert.ok(e.start >= 0 && e.start <= 0.005);
+            assert.ok(e.gain > 0 && e.gain <= 0.75 && e.bright > 0 && e.bright <= 1);
+        });
+    }
+    assert.deepEqual(plain(planStrum(C_FREQS, 'D-DU-UDU', BAR, 5)), plain(planStrum(C_FREQS, 'D-DU-UDU', BAR, 5)));
+    assert.notDeepEqual(plain(planStrum(C_FREQS, 'D-DU-UDU', BAR, 5)), plain(planStrum(C_FREQS, 'D-DU-UDU', BAR, 6)));
+});
+
+test('boom-chuck: bass on 1, alternate bass on 3, top strings on 2 and 4', () => {
+    const ev = plain(planStrum(C_FREQS, 'B-C-A-C-', BAR, 2, 0.01));
+    const at = beat => ev.filter(e => Math.abs(e.start - beat * BAR / 4) < 0.06).map(e => e.string);
+    assert.deepEqual(at(0), [1]);
+    assert.deepEqual(at(2), [2]);
+    assert.deepEqual(at(1), [2, 3, 4, 5]);
+    assert.deepEqual(at(3), [2, 3, 4, 5]);
+});
+
+test('arpeggio plan picks one string per step and never a muted one', () => {
+    const ev = plain(planArpeggio(C_FREQS, [1, 3, 2, 4, 1, 5, 2, 4], BAR, 4));
+    assert.equal(ev.length, 8);
+    assert.deepEqual(ev.map(e => e.string), [1, 3, 2, 4, 1, 5, 2, 4]);
+    ev.forEach(e => assert.ok(e.freq));
+});
+
+test('room sound: two channels that start after a short pre-delay and die away', () => {
+    const [l, r] = [...roomImpulse(SR, 1.3)];
+    assert.equal(l.length, Math.floor(SR * 1.3));
+    assert.equal(rms(l, 0, Math.floor(SR * 0.01)), 0, 'pre-delay is silent');
+    const early = rms(l, Math.floor(SR * 0.02), Math.floor(SR * 0.12));
+    const late = rms(l, Math.floor(SR * 1.1), Math.floor(SR * 1.2));
+    assert.ok(late < early / 100, 'decays by more than 40 dB');
+    assert.notDeepEqual(Array.from(l.slice(1000, 1100)), Array.from(r.slice(1000, 1100)), 'left and right differ');
 });

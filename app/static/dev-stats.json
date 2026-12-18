@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T13:44:00-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios, reference recordings",
-      "requests": 342,
+      "updated": "2026-12-18T13:55:00-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios, reference recordings, strum patterns and human feel, picking indicator",
+      "requests": 374,
       "tokens": {
-        "input": 804,
-        "cacheWrite": 893651,
-        "cacheRead": 137506068,
-        "output": 340782
+        "input": 874,
+        "cacheWrite": 960812,
+        "cacheRead": 149751817,
+        "output": 372861
       },
       "snapshots": [
         {
@@ -132,6 +132,17 @@
             "cacheWrite": 893651,
             "cacheRead": 137506068,
             "output": 340782
+          }
+        },
+        {
+          "time": "2026-12-18T13:55:00-07:00",
+          "label": "Strum patterns, feel and picking indicator (#18)",
+          "requests": 374,
+          "tokens": {
+            "input": 874,
+            "cacheWrite": 960812,
+            "cacheRead": 149751817,
+            "output": 372861
           }
         }
       ]
