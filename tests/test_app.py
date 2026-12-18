@@ -61,6 +61,12 @@ class AppTest(unittest.TestCase):
         self.assertIn("https://cdnjs.cloudflare.com", csp)  # Excel export library
         self.assertIn("frame-ancestors 'none'", csp)
 
+    def test_csp_allows_commons_recordings_only_for_media(self):
+        _, headers, _ = self.get("/")
+        csp = headers["Content-Security-Policy"]
+        self.assertIn("media-src 'self' https://upload.wikimedia.org", csp)
+        self.assertNotIn("upload.wikimedia.org", csp.split("media-src")[0])
+
     def test_unknown_path_is_404(self):
         self.assertEqual(self.get("/nope.html")[0], 404)
 

@@ -21,12 +21,14 @@ APP_ENV = os.environ.get("APP_ENV", "development")
 
 # Content-Security-Policy: the page loads SheetJS (Excel export) from cdnjs and uses inline script/style.
 # connect-src allows https: so a RATINGS_ENDPOINT set in index.html can be reached.
+# media-src allows the Songs view's public-domain reference recordings, streamed from Wikimedia Commons.
 CSP = (
     "default-src 'self'; "
     "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
     "style-src 'self' 'unsafe-inline'; "
     "connect-src 'self' https:; "
     "img-src 'self' data:; "
+    "media-src 'self' https://upload.wikimedia.org; "
     "base-uri 'none'; frame-ancestors 'none'"
 )
 
