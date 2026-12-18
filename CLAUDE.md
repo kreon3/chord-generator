@@ -34,3 +34,11 @@ the browser; `app/server.py` (Python standard library only) serves it. See READM
 - Music theory lives between the `Music theory engine` and `End music theory engine` markers in
   `index.html`; `tests/theory.test.js` loads that block, so keep the markers.
 - Set `textContent`/`innerText`, not `innerHTML`, for anything that isn't a fixed string.
+
+## Development stats bar
+
+`app/static/dev-stats.json` feeds the "Built with Claude" bar at the bottom of the app.
+With every pull request, update it with the current session's measured usage (requests and
+the four token counts, from the `explain-usage` skill's data): update this session's entry,
+or add a new entry at the start of a new session. Never estimate or invent the numbers; if
+the measured usage isn't available, leave the file unchanged and say so in the PR.
