@@ -14,19 +14,44 @@ A guitar chord progression trainer that runs entirely in the browser.
 - **Duplicate detection.** Rows that repeat an earlier progression are highlighted.
 - **Ratings.** Rate rows from 1 to 5 stars. Ratings are saved in your browser (localStorage) and can be downloaded as Excel (`.xlsx`) or plain text.
 
-## Running locally
+## Project layout
 
-There's no build step. Open `index.html` in a browser, or serve the folder:
-
-```sh
-python3 -m http.server
 ```
+app/server.py         small web server (Python standard library only)
+app/static/index.html the app: one page of HTML, CSS and JavaScript
+tests/                test suite (python3 -m unittest); chord theory tests run in Node
+scripts/              test server setup, deploy and control
+index.html            redirect used by GitHub Pages
+```
+
+## Everyday commands
+
+Run `make` to list them. You need `python3`. `node` 18+ is optional but recommended: without it the chord theory tests are skipped.
+
+| Command | What it does |
+| --- | --- |
+| `make dev` | Runs the app locally at http://localhost:8001 (port 8001 so it can run alongside your other webapp on 8000; change with `PORT=9000 make dev`) |
+| `make test` | Runs the test suite: the server, plus every chord in all 24 keys |
+
+## Test server
+
+The test server works the same way as in the other webapp. It's a folder holding a git repo you push to. Each push to it runs the tests, and if they pass, deploys the new version and restarts the app. If the tests fail, the previous version keeps running.
+
+| Command | What it does |
+| --- | --- |
+| `make setup-test-server` | One-time setup. Creates it in `~/chord-generator-test-server` and adds a git remote called `test`. For another machine: `make setup-test-server TARGET=user@host:/srv/chord-generator-test` |
+| `make push` | Runs the tests, then pushes your committed code to the test server, which deploys it |
+| `make server-status` | Is it running, and which release? |
+| `make server-logs` | Last 50 lines of the server log |
+| `make server-start` / `server-stop` / `server-restart` | Control the server process |
+
+The test server runs on port 8081 (your other webapp's uses 8080). To change that, or anything else, edit `server.env` in the test server folder, then run `make server-restart`.
 
 Excel export loads [SheetJS](https://sheetjs.com/) from a CDN, so it needs an internet connection. If it can't load, export falls back to a text file.
 
 ## Submitting ratings to a server (optional)
 
-The *Submit Weekly Ratings* button is hidden until you set an endpoint. To use it, set `RATINGS_ENDPOINT` near the top of the `<script>` in `index.html`:
+The *Submit Weekly Ratings* button is hidden until you set an endpoint. To use it, set `RATINGS_ENDPOINT` near the top of the `<script>` in `app/static/index.html`:
 
 ```js
 const RATINGS_ENDPOINT = 'https://example.com/chord-ratings';
