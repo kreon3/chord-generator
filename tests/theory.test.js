@@ -18,7 +18,7 @@ function loadEngine() {
     vm.createContext(ctx);
     vm.runInContext(
         html.slice(a, b) +
-        '\nthis.api = { getKeyInfo, MAJOR_KEYS, MINOR_KEYS, QUALITY_INTERVALS, parsePc, chordDiagramModel };',
+        '\nthis.api = { getKeyInfo, MAJOR_KEYS, MINOR_KEYS, QUALITY_INTERVALS, parsePc, chordDiagramModel, generateProgression, TRANSITIONS };',
         ctx
     );
     return ctx.api;
@@ -135,3 +135,58 @@ for (const key of ALL_KEYS) {
         }
     });
 }
+
+// ---------- progression generator ----------
+function seededRng(seed) { // small deterministic PRNG so failures are reproducible
+    let x = seed >>> 0;
+    return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 2 ** 32; };
+}
+
+test('transition tables are 7x7 with no chord moving to itself', () => {
+    for (const mode of ['major', 'minor']) {
+        const t = E.TRANSITIONS[mode];
+        assert.equal(t.length, 7);
+        t.forEach((row, i) => {
+            assert.equal(row.length, 7);
+            assert.equal(row[i], 0, `${mode} degree ${i} repeats itself`);
+            assert.ok(row.some(w => w > 0), `${mode} degree ${i} has nowhere to go`);
+        });
+    }
+});
+
+for (const mode of ['major', 'minor']) {
+    for (const includeDim of [true, false]) {
+        test(`common progressions (${mode}, dim ${includeDim ? 'on' : 'off'}) start home and follow allowed moves`, () => {
+            const dim = mode === 'major' ? 6 : 1;
+            const rng = seededRng(42);
+            for (let n = 0; n < 2000; n++) {
+                const len = 2 + (n % 7);
+                const seq = [...E.generateProgression(mode, len, { style: 'common', includeDim, rng })];
+                assert.equal(seq.length, len);
+                assert.equal(seq[0], 0, 'starts on the home chord');
+                for (let i = 1; i < seq.length; i++) {
+                    assert.notEqual(seq[i], seq[i - 1], 'same chord twice in a row');
+                    assert.ok(E.TRANSITIONS[mode][seq[i - 1]][seq[i]] > 0, `unlikely move ${seq[i - 1]}->${seq[i]}`);
+                }
+                if (!includeDim) assert.ok(!seq.includes(dim), 'dim chord appeared with dim off');
+            }
+        });
+    }
+}
+
+test('common style produces the classic moves often', () => {
+    const rng = seededRng(7);
+    let fiveToOne = 0, fives = 0;
+    for (let n = 0; n < 3000; n++) {
+        const seq = E.generateProgression('major', 4, { rng });
+        for (let i = 1; i < seq.length; i++) if (seq[i - 1] === 4) { fives++; if (seq[i] === 0) fiveToOne++; }
+    }
+    assert.ok(fiveToOne / fives > 0.4, `V -> I only ${(100 * fiveToOne / fives).toFixed(0)}% of the time`);
+});
+
+test('random style still uses every allowed chord', () => {
+    const rng = seededRng(3);
+    const seen = new Set();
+    for (let n = 0; n < 500; n++) E.generateProgression('minor', 4, { style: 'random', includeDim: false, rng }).forEach(d => seen.add(d));
+    assert.deepEqual([...seen].sort(), [0, 2, 3, 4, 5, 6]);
+});

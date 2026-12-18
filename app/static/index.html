@@ -554,6 +554,14 @@
                     <select id="keyInput" onchange="updateExistingDisplay()"></select>
                 </div>
 
+                <div class="control-group">
+                    <label for="styleInput">Style:</label>
+                    <select id="styleInput" title="Common: starts on the home chord and uses moves found in real songs. Fully random: any chord in the key, any order.">
+                        <option value="common">Common moves</option>
+                        <option value="random">Fully random</option>
+                    </select>
+                </div>
+
                 <div class="control-group checkbox-group">
                     <input type="checkbox" id="includeDimInput" checked>
                     <label for="includeDimInput" title="vii° in major keys, ii° in minor keys">Include dim (°)</label>
@@ -830,6 +838,58 @@
             return mode === 'minor' ? `minor:${seq.join(',')}` : seq.join(',');
         }
 
+        // How likely each chord is to move to each other chord, by scale degree (row = from, column = to).
+        // Based on common-practice and pop harmony: e.g. V goes home to I, ii leads to V, vi to IV or ii.
+        const TRANSITIONS = {
+            //        I    ii   iii  IV   V    vi   vii°
+            major: [[0,   2,   1,   4,   4,   3,   0.5],  // I
+                    [0.5, 0,   0.5, 1,   5,   0.5, 1  ],  // ii
+                    [0.5, 1,   0,   3,   0.5, 4,   0  ],  // iii
+                    [3,   1.5, 0.5, 0,   4,   1,   0.5],  // IV
+                    [5,   0.5, 0.5, 1.5, 0,   3,   0  ],  // V
+                    [1,   3,   1,   4,   2,   0,   0  ],  // vi
+                    [5,   0,   1,   0,   0,   1,   0  ]], // vii°
+            //        i    ii°  III  iv   v    VI   VII
+            minor: [[0,   0.5, 2,   3,   2,   4,   3  ],  // i
+                    [1,   0,   0,   0,   4,   0,   1  ],  // ii°
+                    [1,   0,   0,   3,   0,   3,   2  ],  // III
+                    [3,   0.5, 0,   0,   3,   1,   3  ],  // iv
+                    [4,   0,   0,   1,   0,   3,   0  ],  // v
+                    [2,   0.5, 2,   2,   0,   0,   4  ],  // VI
+                    [4,   0,   4,   1,   0,   1,   0  ]]  // VII
+        };
+
+        function weightedPick(weights, rng) {
+            const total = weights.reduce((a, b) => a + b, 0);
+            if (total <= 0) return -1;
+            let r = rng() * total;
+            for (let i = 0; i < weights.length; i++) {
+                r -= weights[i];
+                if (r < 0 && weights[i] > 0) return i;
+            }
+            return weights.findIndex(w => w > 0);
+        }
+
+        // Returns a list of scale degrees (0-6).
+        // style 'common': start on the home chord, then follow TRANSITIONS (never the same chord twice in a row).
+        // style 'random': any chord, any order.
+        function generateProgression(mode, length, { style = 'common', includeDim = true, rng = Math.random } = {}) {
+            const dimIndex = MODES[mode].qualities.indexOf('dim');
+            const allowed = i => includeDim || i !== dimIndex;
+            const pool = [0, 1, 2, 3, 4, 5, 6].filter(allowed);
+            if (style === 'random') {
+                return Array.from({ length }, () => pool[Math.floor(rng() * pool.length)]);
+            }
+            const seq = [0];
+            while (seq.length < length) {
+                const weights = TRANSITIONS[mode][seq[seq.length - 1]].map((w, i) => allowed(i) ? w : 0);
+                let next = weightedPick(weights, rng);
+                if (next < 0) next = pool.find(i => i !== seq[seq.length - 1]);
+                seq.push(next);
+            }
+            return seq;
+        }
+
         // ---------- End music theory engine ----------
 
         function populateKeySelect() {
@@ -905,14 +965,10 @@
         }
 
         function generateSingleProgression(length) {
-            let sequence = [];
-            const { chords, dimIndex } = getCurrentKeyInfo();
-            const includeDim = document.getElementById('includeDimInput').checked;
-            const pool = chords.map((_, i) => i).filter(i => includeDim || i !== dimIndex);
-            for (let i = 0; i < length; i++) {
-                sequence.push(pool[Math.floor(Math.random() * pool.length)]);
-            }
-            return sequence; 
+            return generateProgression(getCurrentKeyInfo().mode, length, {
+                style: document.getElementById('styleInput').value,
+                includeDim: document.getElementById('includeDimInput').checked
+            });
         }
 
         function generateNewProgressions() {
