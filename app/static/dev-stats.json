@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T11:55:33-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls",
-      "requests": 178,
+      "updated": "2026-12-18T12:01:25-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart",
+      "requests": 196,
       "tokens": {
-        "input": 424,
-        "cacheWrite": 325154,
-        "cacheRead": 51041164,
-        "output": 149682
+        "input": 464,
+        "cacheWrite": 351901,
+        "cacheRead": 59000949,
+        "output": 168404
       },
       "snapshots": [
         {
@@ -55,6 +55,17 @@
             "cacheWrite": 325154,
             "cacheRead": 51041164,
             "output": 149682
+          }
+        },
+        {
+          "time": "2026-12-18T12:01:25-07:00",
+          "label": "Usage chart (#11)",
+          "requests": 196,
+          "tokens": {
+            "input": 464,
+            "cacheWrite": 351901,
+            "cacheRead": 59000949,
+            "output": 168404
           }
         }
       ]
