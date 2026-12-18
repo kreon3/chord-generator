@@ -48,7 +48,8 @@ After opening (or updating) a pull request:
 - Page: plain HTML/CSS/JS in `app/static/index.html`, no build step. The only outside script is
   SheetJS from cdnjs (Excel export); if you add another, also allow it in `CSP` in `app/server.py`.
 - Music theory lives between the `Music theory engine` and `End music theory engine` markers in
-  `index.html`; `tests/theory.test.js` loads that block, so keep the markers.
+  `index.html`; `tests/theory.test.js` loads that block, so keep the markers. The same goes for
+  the `Guitar synth` / `End guitar synth` block and `tests/synth.test.js`.
 - Set `textContent`/`innerText`, not `innerHTML`, for anything that isn't a fixed string.
 
 ## Development stats bar

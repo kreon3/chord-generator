@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T12:01:25-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart",
-      "requests": 196,
+      "updated": "2026-12-18T12:10:44-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones",
+      "requests": 219,
       "tokens": {
-        "input": 464,
-        "cacheWrite": 351901,
-        "cacheRead": 59000949,
-        "output": 168404
+        "input": 518,
+        "cacheWrite": 384686,
+        "cacheRead": 69813059,
+        "output": 191581
       },
       "snapshots": [
         {
@@ -66,6 +66,17 @@
             "cacheWrite": 351901,
             "cacheRead": 59000949,
             "output": 168404
+          }
+        },
+        {
+          "time": "2026-12-18T12:10:44-07:00",
+          "label": "Realistic guitar tones (#12)",
+          "requests": 219,
+          "tokens": {
+            "input": 518,
+            "cacheWrite": 384686,
+            "cacheRead": 69813059,
+            "output": 191581
           }
         }
       ]
