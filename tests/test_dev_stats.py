@@ -38,6 +38,28 @@ class DevStatsFileTest(unittest.TestCase):
                 datetime.fromisoformat(s["updated"])  # must parse
                 datetime.fromisoformat(s["started"])
 
+    def test_snapshots_are_consistent(self):
+        now = datetime.now().astimezone()
+        for i, sess in enumerate(self.data["sessions"]):
+            snaps = sess.get("snapshots", [])
+            with self.subTest(session=i):
+                self.assertGreater(len(snaps), 0, "each session needs at least one snapshot")
+                started = datetime.fromisoformat(sess["started"])
+                prev_time, prev = started, {"requests": 0, "tokens": {k: 0 for k in TOKEN_KINDS}}
+                for snap in snaps:
+                    t = datetime.fromisoformat(snap["time"])
+                    self.assertGreaterEqual(t, prev_time, "snapshots must be in time order")
+                    self.assertLessEqual(t, now, "snapshot time is in the future")
+                    self.assertIsInstance(snap.get("label"), str)
+                    self.assertGreaterEqual(snap["requests"], prev["requests"], "running totals only go up")
+                    for kind in TOKEN_KINDS:
+                        self.assertGreaterEqual(snap["tokens"][kind], prev["tokens"][kind], kind)
+                    prev_time, prev = t, snap
+                # the bar's totals are the latest snapshot
+                self.assertEqual(sess["requests"], snaps[-1]["requests"])
+                self.assertEqual(sess["tokens"], snaps[-1]["tokens"])
+                self.assertEqual(sess["updated"], snaps[-1]["time"])
+
     def test_page_reads_it(self):
         html = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
         self.assertIn("fetch('dev-stats.json'", html)

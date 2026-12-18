@@ -734,6 +734,100 @@
         .dev-stats-pill:hover {
             background: #374151;
         }
+        .dev-stats.has-chart {
+            cursor: pointer;
+        }
+        .dev-stats-hint {
+            color: #93c5fd;
+            font-size: 0.78rem;
+        }
+        .usage-pop {
+            position: fixed;
+            left: 50%;
+            bottom: 46px;
+            transform: translateX(-50%);
+            z-index: 950;
+            width: min(520px, calc(100vw - 20px));
+            box-sizing: border-box;
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--line-soft);
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+            padding: 14px 16px 12px;
+            font-size: 0.85rem;
+        }
+        .usage-pop[hidden] {
+            display: none;
+        }
+        .usage-pop h3 {
+            margin: 0 0 8px;
+            font-size: 0.95rem;
+        }
+        .usage-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .usage-tabs button {
+            min-height: 32px;
+            padding: 0 12px;
+            font-size: 0.82rem;
+            color: var(--ink);
+            background: var(--field);
+            border-color: var(--line);
+            border-radius: 999px;
+        }
+        .usage-tabs button:hover {
+            background: #f3f4f6;
+        }
+        .usage-tabs button[aria-pressed="true"],
+        .usage-tabs button[aria-pressed="true"]:hover {
+            color: #fff;
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .usage-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .usage-row {
+            display: grid;
+            grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 4.2rem;
+            align-items: center;
+            gap: 8px;
+        }
+        .usage-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #374151;
+        }
+        .usage-track {
+            height: 14px;
+            background: #eef2f7;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+        .usage-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 7px;
+        }
+        .usage-value {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+        .usage-note {
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 0.76rem;
+            line-height: 1.4;
+        }
         body.has-dev-stats {
             padding-bottom: 48px;
         }
@@ -943,7 +1037,18 @@
         <span><strong id="devStatsRequests">–</strong> requests</span>
         <span><strong id="devStatsSessions">–</strong></span>
         <span class="dev-stats-label" id="devStatsUpdated"></span>
+        <span class="dev-stats-hint" id="devStatsHint" hidden>Hover for chart</span>
         <button class="dev-stats-close" type="button" aria-label="Hide development stats" onclick="setDevStatsOpen(false)">×</button>
+    </div>
+    <div class="usage-pop" id="usagePop" role="dialog" aria-labelledby="usagePopTitle" hidden>
+        <h3 id="usagePopTitle">Claude usage while building this app</h3>
+        <div class="usage-tabs" role="group" aria-label="Group usage by">
+            <button type="button" data-view="request" aria-pressed="true">By request</button>
+            <button type="button" data-view="hour" aria-pressed="false">By hour</button>
+            <button type="button" data-view="day" aria-pressed="false">By day</button>
+        </div>
+        <div class="usage-rows" id="usageRows"></div>
+        <p class="usage-note" id="usageNote"></p>
     </div>
     <button class="dev-stats-pill" id="devStatsPill" type="button" hidden onclick="setDevStatsOpen(true)">Dev stats</button>
 
@@ -2121,7 +2226,152 @@
             return { sessions: sessions.length, requests, raw, effective: effectiveTokens(raw), updated };
         }
 
+        // Dev mode: previews and local servers. The public GitHub Pages site shows only the bar.
+        const DEV_MODE = !/\.github\.io$/i.test(location.hostname);
+
+        // Usage added between consecutive snapshots: one entry per change request
+        function usageIncrements(data) {
+            const out = [];
+            (data.sessions || []).forEach(sess => {
+                let prevTime = sess.started;
+                let prev = { requests: 0, tokens: { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 } };
+                (sess.snapshots || []).forEach(snap => {
+                    const delta = {};
+                    Object.keys(TOKEN_WEIGHTS).forEach(k => {
+                        delta[k] = (Number(snap.tokens[k]) || 0) - (Number(prev.tokens[k]) || 0);
+                    });
+                    out.push({
+                        label: snap.label || 'Change',
+                        start: new Date(prevTime),
+                        end: new Date(snap.time),
+                        requests: (Number(snap.requests) || 0) - (Number(prev.requests) || 0),
+                        effective: effectiveTokens(delta)
+                    });
+                    prevTime = snap.time;
+                    prev = snap;
+                });
+            });
+            return out.filter(x => !isNaN(x.start) && !isNaN(x.end) && x.end >= x.start);
+        }
+
+        // Spread each increment evenly over its time span, then total per local hour or day
+        function bucketUsage(increments, unit) {
+            const buckets = new Map();
+            const floor = d => {
+                const b = new Date(d);
+                b.setMinutes(0, 0, 0);
+                if (unit === 'day') b.setHours(0);
+                return b;
+            };
+            const stepMs = unit === 'day' ? 864e5 : 36e5;
+            increments.forEach(inc => {
+                const span = inc.end - inc.start;
+                if (span <= 0) {
+                    const k = floor(inc.start).getTime();
+                    buckets.set(k, (buckets.get(k) || 0) + inc.effective);
+                    return;
+                }
+                for (let t = floor(inc.start).getTime(); t < inc.end.getTime(); t += stepMs) {
+                    const from = Math.max(t, inc.start.getTime());
+                    const to = Math.min(t + stepMs, inc.end.getTime());
+                    if (to > from) buckets.set(t, (buckets.get(t) || 0) + inc.effective * (to - from) / span);
+                }
+            });
+            return [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => ({ time: new Date(t), effective: v }));
+        }
+
+        let usageData = null;
+        let usageView = 'request';
+
+        function renderUsageChart() {
+            const rowsEl = document.getElementById('usageRows');
+            const note = document.getElementById('usageNote');
+            const incs = usageIncrements(usageData);
+            let rows;
+            if (usageView === 'request') {
+                rows = incs.map(i => ({ label: i.label, value: i.effective,
+                    title: `${i.label}\n${i.requests} requests · ${formatCount(i.effective)} effective tokens\n` +
+                           `${i.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – ${i.end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` }));
+                note.textContent = 'Each bar is the usage measured between two updates of this chart, roughly one change you asked for. Times are when each change was committed.';
+            } else {
+                const fmt = usageView === 'day'
+                    ? { weekday: 'short', month: 'short', day: 'numeric' }
+                    : { month: 'short', day: 'numeric', hour: 'numeric' };
+                rows = bucketUsage(incs, usageView).map(b => ({ label: b.time.toLocaleString([], fmt), value: b.effective,
+                    title: `${formatCount(b.effective)} effective tokens (estimated)` }));
+                note.textContent = 'Usage is measured per change, not per minute, so each change is spread evenly over the time it took. Hours and days are in your local time.';
+            }
+            const max = Math.max(1, ...rows.map(r => r.value));
+            rowsEl.replaceChildren(...rows.map(r => {
+                const row = document.createElement('div');
+                row.className = 'usage-row';
+                row.title = r.title;
+                const label = document.createElement('span');
+                label.className = 'usage-label';
+                label.textContent = r.label;
+                const track = document.createElement('span');
+                track.className = 'usage-track';
+                const fill = document.createElement('span');
+                fill.className = 'usage-fill';
+                fill.style.display = 'block';
+                fill.style.width = `${Math.max(1, (r.value / max) * 100)}%`;
+                track.appendChild(fill);
+                const value = document.createElement('span');
+                value.className = 'usage-value';
+                value.textContent = formatCount(r.value);
+                row.append(label, track, value);
+                return row;
+            }));
+            document.querySelectorAll('.usage-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === usageView)));
+        }
+
+        let usageHideTimer = null;
+        function showUsagePop() {
+            if (!usageData || document.getElementById('devStats').hidden) return;
+            clearTimeout(usageHideTimer);
+            renderUsageChart();
+            document.getElementById('usagePop').hidden = false;
+        }
+        function hideUsagePopSoon() {
+            clearTimeout(usageHideTimer);
+            usageHideTimer = setTimeout(() => { document.getElementById('usagePop').hidden = true; }, 250);
+        }
+
+        function setupUsageChart(data) {
+            if (!DEV_MODE || usageIncrements(data).length === 0) return;
+            usageData = data;
+            const bar = document.getElementById('devStats');
+            const pop = document.getElementById('usagePop');
+            bar.classList.add('has-chart');
+            bar.removeAttribute('title');
+            document.getElementById('devStatsHint').hidden = false;
+            document.getElementById('devStatsHint').textContent =
+                window.matchMedia('(hover: none)').matches ? 'Tap for chart' : 'Hover for chart';
+            // Hover is for a real mouse only; a tap would otherwise open (hover) and close (click) at once
+            [bar, pop].forEach(el => {
+                el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showUsagePop(); });
+                el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideUsagePopSoon(); });
+            });
+            bar.addEventListener('click', e => {
+                if (e.target.closest('.dev-stats-close')) return;
+                if (pop.hidden) showUsagePop(); else pop.hidden = true;
+            });
+            // On touch screens, tapping outside closes it
+            document.addEventListener('pointerdown', e => {
+                if (e.pointerType !== 'mouse' && !pop.hidden && !e.target.closest('#usagePop, #devStats')) pop.hidden = true;
+            });
+            pop.querySelectorAll('.usage-tabs button').forEach(b => b.addEventListener('click', () => {
+                usageView = b.dataset.view;
+                renderUsageChart();
+            }));
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') pop.hidden = true; });
+        }
+
         function setDevStatsOpen(open) {
+            if (!open) {
+                const pop = document.getElementById('usagePop');
+                if (pop) pop.hidden = true;
+            }
             if (!devStatsLoaded) return;
             document.getElementById('devStats').hidden = !open;
             document.getElementById('devStatsPill').hidden = open;
@@ -2155,6 +2405,7 @@
                 `${formatCount(sum.raw.output)} output, ${formatCount(sum.raw.input)} input.`;
 
             devStatsLoaded = true;
+            setupUsageChart(data);
             let open = true;
             try { open = localStorage.getItem(DEV_STATS_KEY) !== '0'; } catch (e) { /* storage unavailable */ }
             setDevStatsOpen(open);
