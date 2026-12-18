@@ -43,7 +43,7 @@ class AppTest(unittest.TestCase):
         status, headers, body = self.get("/")
         self.assertEqual(status, 200)
         self.assertTrue(headers["Content-Type"].startswith("text/html"))
-        self.assertIn(b"<title>Roman Numeral Chord Generator</title>", body)
+        self.assertIn(b"<title>Chord Progression Generator</title>", body)
         self.assertIn(b'id="keyInput"', body)
         self.assertIn(b"Music theory engine", body)
 

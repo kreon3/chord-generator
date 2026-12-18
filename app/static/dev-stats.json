@@ -3,10 +3,15 @@
   "sessions": [
     {
       "started": "2026-12-18",
-      "updated": "2026-12-18T11:10:00-07:00",
-      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, this stat bar",
-      "requests": 100,
-      "tokens": { "input": 234, "cacheWrite": 216059, "cacheRead": 22117805, "output": 81959 }
+      "updated": "2026-12-18T11:30:00-07:00",
+      "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone",
+      "requests": 130,
+      "tokens": {
+        "input": 306,
+        "cacheWrite": 261191,
+        "cacheRead": 32391017,
+        "output": 112094
+      }
     }
   ]
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roman Numeral Chord Generator</title>
+    <title>Chord Progression Generator</title>
     <link rel="icon" href="data:,">
     <!-- SheetJS CDN for local Excel export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -97,6 +97,35 @@
         }
         .degree-badge:empty {
             display: none;
+        }
+        .next-chord {
+            font-size: 0.95rem;
+            color: #6b7280;
+            margin: -0.2rem 0 0.4rem;
+        }
+        .next-chord strong {
+            color: #1f2937;
+            font-size: 1.1rem;
+        }
+        .next-chord span {
+            color: #007acc;
+            font-weight: 600;
+        }
+        .next-chord[hidden] {
+            display: none;
+        }
+        .shortcut-hint {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+        kbd {
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 0.75rem;
+            background: white;
+            border: 1px solid #ccc;
+            border-bottom-width: 2px;
+            border-radius: 4px;
+            padding: 0 5px;
         }
         .diagram-body {
             display: flex;
@@ -199,7 +228,7 @@
             display: flex;
             flex-direction: column;
             gap: 14px;
-            max-height: 350px;
+            max-height: max(350px, 55vh);
             overflow-y: auto;
             padding-right: 5px;
         }
@@ -554,6 +583,14 @@
                     <select id="keyInput" onchange="updateExistingDisplay()"></select>
                 </div>
 
+                <div class="control-group">
+                    <label for="styleInput">Style:</label>
+                    <select id="styleInput" title="Common: starts on the home chord and uses moves found in real songs. Fully random: any chord in the key, any order.">
+                        <option value="common">Common moves</option>
+                        <option value="random">Fully random</option>
+                    </select>
+                </div>
+
                 <div class="control-group checkbox-group">
                     <input type="checkbox" id="includeDimInput" checked>
                     <label for="includeDimInput" title="vii° in major keys, ii° in minor keys">Include dim (°)</label>
@@ -592,6 +629,7 @@
                     <input type="checkbox" id="infiniteLoopInput" checked>
                     <label for="infiniteLoopInput">🔄 Infinite Loop Mode</label>
                 </div>
+                <span class="shortcut-hint"><kbd>Space</kbd> play/pause · <kbd>G</kbd> new chords</span>
             </div>
 
             <div class="sound-controls">
@@ -601,7 +639,14 @@
                 </div>
                 <div class="control-group checkbox-group">
                     <input type="checkbox" id="playChordsInput" checked>
-                    <label for="playChordsInput">🎸 Electric Guitar Chords</label>
+                    <label for="playChordsInput">🎸 Guitar Chords</label>
+                </div>
+                <div class="control-group">
+                    <label for="toneInput">Tone:</label>
+                    <select id="toneInput">
+                        <option value="crunch">Electric (crunch)</option>
+                        <option value="clean">Clean</option>
+                    </select>
                 </div>
             </div>
 
@@ -614,6 +659,9 @@
                 <div class="chord-heading">
                     <span class="diagram-chord-name" id="liveChordName">--</span>
                     <span class="degree-badge" id="liveDegree"></span>
+                </div>
+                <div class="next-chord" id="liveNext" hidden>
+                    Next: <strong id="liveNextName"></strong> <span id="liveNextDegree"></span>
                 </div>
                 <div class="diagram-body" id="liveDiagram"></div>
                 <div class="diagram-legend" id="diagramLegend" hidden>
@@ -830,6 +878,58 @@
             return mode === 'minor' ? `minor:${seq.join(',')}` : seq.join(',');
         }
 
+        // How likely each chord is to move to each other chord, by scale degree (row = from, column = to).
+        // Based on common-practice and pop harmony: e.g. V goes home to I, ii leads to V, vi to IV or ii.
+        const TRANSITIONS = {
+            //        I    ii   iii  IV   V    vi   vii°
+            major: [[0,   2,   1,   4,   4,   3,   0.5],  // I
+                    [0.5, 0,   0.5, 1,   5,   0.5, 1  ],  // ii
+                    [0.5, 1,   0,   3,   0.5, 4,   0  ],  // iii
+                    [3,   1.5, 0.5, 0,   4,   1,   0.5],  // IV
+                    [5,   0.5, 0.5, 1.5, 0,   3,   0  ],  // V
+                    [1,   3,   1,   4,   2,   0,   0  ],  // vi
+                    [5,   0,   1,   0,   0,   1,   0  ]], // vii°
+            //        i    ii°  III  iv   v    VI   VII
+            minor: [[0,   0.5, 2,   3,   2,   4,   3  ],  // i
+                    [1,   0,   0,   0,   4,   0,   1  ],  // ii°
+                    [1,   0,   0,   3,   0,   3,   2  ],  // III
+                    [3,   0.5, 0,   0,   3,   1,   3  ],  // iv
+                    [4,   0,   0,   1,   0,   3,   0  ],  // v
+                    [2,   0.5, 2,   2,   0,   0,   4  ],  // VI
+                    [4,   0,   4,   1,   0,   1,   0  ]]  // VII
+        };
+
+        function weightedPick(weights, rng) {
+            const total = weights.reduce((a, b) => a + b, 0);
+            if (total <= 0) return -1;
+            let r = rng() * total;
+            for (let i = 0; i < weights.length; i++) {
+                r -= weights[i];
+                if (r < 0 && weights[i] > 0) return i;
+            }
+            return weights.findIndex(w => w > 0);
+        }
+
+        // Returns a list of scale degrees (0-6).
+        // style 'common': start on the home chord, then follow TRANSITIONS (never the same chord twice in a row).
+        // style 'random': any chord, any order.
+        function generateProgression(mode, length, { style = 'common', includeDim = true, rng = Math.random } = {}) {
+            const dimIndex = MODES[mode].qualities.indexOf('dim');
+            const allowed = i => includeDim || i !== dimIndex;
+            const pool = [0, 1, 2, 3, 4, 5, 6].filter(allowed);
+            if (style === 'random') {
+                return Array.from({ length }, () => pool[Math.floor(rng() * pool.length)]);
+            }
+            const seq = [0];
+            while (seq.length < length) {
+                const weights = TRANSITIONS[mode][seq[seq.length - 1]].map((w, i) => allowed(i) ? w : 0);
+                let next = weightedPick(weights, rng);
+                if (next < 0) next = pool.find(i => i !== seq[seq.length - 1]);
+                seq.push(next);
+            }
+            return seq;
+        }
+
         // ---------- End music theory engine ----------
 
         function populateKeySelect() {
@@ -905,14 +1005,10 @@
         }
 
         function generateSingleProgression(length) {
-            let sequence = [];
-            const { chords, dimIndex } = getCurrentKeyInfo();
-            const includeDim = document.getElementById('includeDimInput').checked;
-            const pool = chords.map((_, i) => i).filter(i => includeDim || i !== dimIndex);
-            for (let i = 0; i < length; i++) {
-                sequence.push(pool[Math.floor(Math.random() * pool.length)]);
-            }
-            return sequence; 
+            return generateProgression(getCurrentKeyInfo().mode, length, {
+                style: document.getElementById('styleInput').value,
+                includeDim: document.getElementById('includeDimInput').checked
+            });
         }
 
         function generateNewProgressions() {
@@ -944,6 +1040,35 @@
             updateLiveDiagram(null);
         }
 
+        function isInfiniteMode() {
+            return document.getElementById('infiniteLoopInput').checked;
+        }
+
+        // In loop mode, generate the next row while the last one is still playing,
+        // so "Next chord" can always show what's coming
+        function ensureRowAhead() {
+            if (isInfiniteMode() && activeRowIndex >= currentProgressions.length - 1) {
+                appendInfiniteProgressionRow();
+            }
+        }
+
+        // The chord that plays after (rowIndex, chordPos), or null if playback won't continue
+        function chordAfter(rowIndex, chordPos) {
+            const seq = currentProgressions[rowIndex];
+            if (!seq) return null;
+            let r = rowIndex, c = chordPos + 1;
+            if (c >= seq.length) {
+                r = rowIndex + 1;
+                c = 0;
+                if (r >= currentProgressions.length) {
+                    if (isInfiniteMode()) return null; // not generated yet
+                    r = 0;
+                }
+            }
+            const nextSeq = currentProgressions[r];
+            return nextSeq ? getCurrentKeyInfo().chords[nextSeq[c]] : null;
+        }
+
         function appendInfiniteProgressionRow() {
             const chordsInput = document.getElementById('chordsPerSeqInput');
             let chordsLength = parseInt(chordsInput.value) || 4;
@@ -955,11 +1080,11 @@
             
             const seqString = newSeq.join(',');
             let duplicateOfRowNumber = null;
-            const currentRowNumber = currentProgressions.length;
+            const currentRowNumber = newId + 1;
             
             for (let i = 0; i < currentProgressions.length - 1; i++) {
                 if (currentProgressions[i].join(',') === seqString) {
-                    duplicateOfRowNumber = i + 1;
+                    duplicateOfRowNumber = internalRowIds[i] + 1;
                     break;
                 }
             }
@@ -987,7 +1112,7 @@
             currentBeatInMeasure = beatOffset;
 
             const activeChord = getCurrentKeyInfo().chords[currentProgressions[activeRowIndex][currentChordIndexInRow]];
-            updateLiveDiagram(activeChord);
+            updateLiveDiagram(activeChord, chordAfter(activeRowIndex, currentChordIndexInRow));
 
             if (isPlaying) {
                 nextNoteTime = audioCtx.currentTime;
@@ -1119,7 +1244,8 @@
             if (isDuplicate) {
                 const label = document.createElement('span');
                 label.className = 'duplicate-tag';
-                label.innerText = `ROW ${currentRowNumber} IS DUPLICATE OF ROW ${duplicateOfRowNumber}`;
+                label.textContent = `Same as row ${duplicateOfRowNumber}`;
+                label.title = `Row ${currentRowNumber} repeats row ${duplicateOfRowNumber}`;
                 row.appendChild(label);
             }
 
@@ -1338,7 +1464,7 @@
             currentProgressions.forEach((seq, index) => {
                 const seqString = seq.join(',');
                 let duplicateOfRowNumber = null;
-                const currentRowNumber = index + 1;
+                const currentRowNumber = internalRowIds[index] + 1;
                 
                 if (seenSequences[seqString] !== undefined) {
                     duplicateOfRowNumber = seenSequences[seqString];
@@ -1372,19 +1498,21 @@
             const gainNode = audioCtx.createGain();
             const filterNode = audioCtx.createBiquadFilter();
 
-            osc.type = 'sawtooth';
+            const clean = document.getElementById('toneInput').value === 'clean';
+            osc.type = clean ? 'triangle' : 'sawtooth';
             osc.frequency.setValueAtTime(frequency, time);
 
+            // Clean: brighter pluck that mellows quickly, no distortion
             filterNode.type = 'lowpass';
-            filterNode.frequency.setValueAtTime(frequency * 4, time);
-            filterNode.frequency.exponentialRampToValueAtTime(frequency * 1.5, time + duration);
+            filterNode.frequency.setValueAtTime(frequency * (clean ? 8 : 4), time);
+            filterNode.frequency.exponentialRampToValueAtTime(frequency * (clean ? 2 : 1.5), time + duration);
 
             osc.connect(filterNode);
             filterNode.connect(gainNode);
-            gainNode.connect(distortionNode); 
+            gainNode.connect(clean ? audioCtx.destination : distortionNode);
 
             gainNode.gain.setValueAtTime(0.0, time);
-            gainNode.gain.linearRampToValueAtTime(0.22 * level, time + 0.008); 
+            gainNode.gain.linearRampToValueAtTime((clean ? 0.3 : 0.22) * level, time + 0.008); 
             gainNode.gain.exponentialRampToValueAtTime(0.001, time + duration);
 
             osc.start(time);
@@ -1435,10 +1563,11 @@
                 const targetRowUniqueId = internalRowIds[activeRowIndex];
                 const targetChordPos = currentChordIndexInRow;
                 const secondsPerBeat = 60.0 / getBpm();
+                const upcoming = chordAfter(activeRowIndex, currentChordIndexInRow);
                 
                 setTimeout(() => {
                     updateVisualChordHighlight(targetRowUniqueId, targetChordPos);
-                    updateLiveDiagram(activeChord);
+                    updateLiveDiagram(activeChord, upcoming);
                     animateChordProgressBar(targetRowUniqueId, targetChordPos, secondsPerBeat * 4);
                 }, Math.max(0, (time - audioCtx.currentTime) * 1000));
             }
@@ -1459,18 +1588,13 @@
                 
                 if (!seq || currentChordIndexInRow >= seq.length) {
                     currentChordIndexInRow = 0;
-                    
-                    const infiniteMode = document.getElementById('infiniteLoopInput').checked;
-                    
-                    if (infiniteMode) {
-                        appendInfiniteProgressionRow();
-                    }
-                    
                     activeRowIndex++;
-                    
-                    if (!infiniteMode && activeRowIndex >= currentProgressions.length) {
-                        activeRowIndex = 0; 
+
+                    if (activeRowIndex >= currentProgressions.length) {
+                        if (isInfiniteMode()) appendInfiniteProgressionRow();
+                        else activeRowIndex = 0;
                     }
+                    ensureRowAhead();
                     
                     const targetRowIndex = activeRowIndex;
                     const targetRowUniqueId = internalRowIds[targetRowIndex];
@@ -1633,7 +1757,13 @@
             return svg;
         }
 
-        function updateLiveDiagram(chord) {
+        function updateLiveDiagram(chord, nextChord = null) {
+            const nextEl = document.getElementById('liveNext');
+            nextEl.hidden = !(chord && nextChord);
+            if (chord && nextChord) {
+                document.getElementById('liveNextName').textContent = nextChord.name;
+                document.getElementById('liveNextDegree').textContent = nextChord.label;
+            }
             const panel = document.getElementById('diagramPanel');
             const body = document.getElementById('liveDiagram');
             const legend = document.getElementById('diagramLegend');
@@ -1842,6 +1972,7 @@
             playBtn.innerText = "Pause";
             playBtn.classList.add('playing');
             
+            ensureRowAhead();
             seekToPosition(activeRowIndex, currentChordIndexInRow, currentBeatInMeasure);
             scheduler();
         }
@@ -1890,6 +2021,16 @@
 
         // Initialize display and storage panel on page launch
         populateKeySelect();
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+            if (e.target.closest('input, select, textarea, button, [contenteditable]')) return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlayback();
+            } else if (e.key === 'g' || e.key === 'G') {
+                generateNewProgressions();
+            }
+        });
         loadDiagramVisibility();
         loadDevStats();
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
