@@ -1146,7 +1146,7 @@
         @media (max-width: 1100px) {
             .sb-cols { grid-template-columns: minmax(0, 1fr); }
             .layout-songbook.view-songs .song-list-view { flex-direction: row; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
-            .song-card { flex: 0 0 210px; background: var(--panel); }
+            .frame-songbook .song-card { flex: 0 0 210px; background: var(--panel); }
             .frame-songbook .slot-aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
         }
         @media (max-width: 600px) {
@@ -1158,6 +1158,73 @@
             .frame-songbook .slot-dock { border-radius: 18px; width: calc(100vw - 16px); bottom: 40px; }
             .frame-songbook .slot-dock:not(.open) .style-field { display: none; }
         }
+        /* ---------- Mobile coach: one column, bottom tabs, a big chord card ---------- */
+        body.layout-coach { background: linear-gradient(160deg, #e0e7ff, #f5f3ff 50%, #ecfeff) fixed; align-items: flex-start; flex-direction: column; padding: 0;
+            --accent: #4f46e5; --accent-hover: #4338ca; --accent-soft: #eef2ff; --focus: 0 0 0 3px rgba(79, 70, 229, 0.35); }
+        .layout-coach .app-layout { max-width: 480px; margin: 0 auto; }
+        .frame-coach { background: #fff; min-height: 100vh; box-shadow: 0 0 40px rgba(30, 27, 75, 0.12); padding: 10px 14px 20px; box-sizing: border-box; }
+        .frame-coach .slot-head { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 10px; }
+        .frame-coach #viewHeading { font-size: 1.35rem; margin: 0; letter-spacing: -0.02em; }
+        .frame-coach .view-tabs { margin: 0; align-self: stretch; }
+        .frame-coach .view-tabs a { flex: 1; text-align: center; }
+        .frame-coach .slot[data-pane] { display: none; flex-direction: column; gap: 12px; }
+        .frame-coach.tab-play .slot[data-pane="play"], .frame-coach.tab-songs .slot[data-pane="songs"], .frame-coach.tab-listen .slot[data-pane="listen"],
+        .frame-coach.tab-tuner .slot[data-pane="tuner"], .frame-coach.tab-settings .slot[data-pane="settings"] { display: flex; }
+        .frame-coach.tab-play .slot-transport, .frame-coach.tab-settings .slot-transport { display: flex; }
+        .frame-coach .slot-transport { display: none; margin-top: 12px; }
+        .frame-coach.tab-play .slot-transport .settings-group:not(.sg-playback) { display: none; }
+        .frame-coach.tab-settings .slot-transport .sg-playback { display: none; }
+        .frame-coach.tab-play .slot-transport { order: 0; }
+        .frame-coach .settings-bar { flex: 1; margin: 0; background: #f8fafc; border-radius: 18px; }
+        .frame-coach .settings-bar .settings-title { position: static; width: auto; height: auto; clip: auto; writing-mode: horizontal-tb; transform: none; font-size: 0.66rem; }
+        .frame-coach .settings-group { flex-direction: column; align-items: stretch; flex: 1 1 100%; }
+        .frame-coach .settings-bar .play-btn { min-width: 110px; height: 52px; min-height: 52px; border-radius: 26px; font-size: 1.05rem; background: #111827; }
+        .frame-coach .settings-bar .play-btn.playing { background: #ef4444; }
+        .frame-coach .settings-bar .shortcut-hint { display: none; }
+        .frame-coach .control-section, .frame-coach .ratings-panel { margin: 0; border-radius: 18px; }
+        .frame-coach .tuner-panel { margin: 0; border-radius: 18px; }
+        /* the chord card */
+        .frame-coach #diagramPanel { background: #4f46e5; color: #fff; border: 0; border-radius: 26px; box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3); padding: 16px 18px 14px;
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ptitle ptitle" "heading next" "diagram diagram" "pick pick" "heard heard"; gap: 6px 10px; align-items: center; }
+        .frame-coach #diagramPanel > * { min-width: 0; }
+        .frame-coach #diagramPanel .panel-title { grid-area: ptitle; color: rgba(255, 255, 255, 0.7); margin: 0; font-size: 0.72rem; }
+        .frame-coach .chord-heading { grid-area: heading; display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+        .frame-coach .diagram-chord-name { font-size: 4.6rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.04em; color: #fff; }
+        .frame-coach .degree-badge { background: rgba(255, 255, 255, 0.2); color: #fff; border: 0; }
+        .frame-coach #liveNext { grid-area: next; color: rgba(255, 255, 255, 0.8); text-align: right; font-size: 0.9rem; }
+        .frame-coach #liveNext strong { display: block; font-size: 1.6rem; color: #fff; }
+        .frame-coach #liveNext span { color: rgba(255, 255, 255, 0.7); }
+        .frame-coach #liveDiagram { grid-area: diagram; background: #fff; border-radius: 18px; padding: 8px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; color: #1f2937; }
+        .frame-coach #liveDiagram svg { height: 150px; width: auto; max-width: 100%; }
+        .frame-coach #diagramLegend { display: none; }
+        .frame-coach #livePick { grid-area: pick; display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; color: #fff; font-size: 1rem; }
+        .frame-coach #livePick strong { color: rgba(255, 255, 255, 0.8); margin-right: 4px; }
+        .frame-coach #livePick .pk { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-align: center; padding: 7px 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); font-weight: 700; }
+        .frame-coach #livePick .pk.now { background: #fbbf24; color: #111; }
+        .frame-coach #liveHeard { grid-area: heard; color: #fff; }
+        .frame-coach .diagram-empty { color: #6b7280; padding: 30px 10px; }
+        .frame-coach .bar-timeline { display: flex; padding: 0 0 4px; }
+        .frame-coach .tl-bar.cur { background: #4f46e5; border-color: #4f46e5; }
+        /* chart and song list */
+        .frame-coach #resultsContainer { margin: 0; }
+        .frame-coach #songInfo { margin: 0; border-radius: 18px; }
+        .layout-coach.view-songs .song-list-view { display: flex; flex-direction: column; gap: 8px; }
+        .frame-coach .song-card { background: #fff; border: 1px solid #eef0f4; border-radius: 18px; padding: 12px 14px; }
+        .frame-coach .song-card[aria-current="true"] { border-color: #4f46e5; box-shadow: 0 0 0 1px #4f46e5; }
+        .frame-coach .sc-key { width: 46px; height: 46px; border-radius: 14px; background: #4f46e5; color: #fff; font-size: 1.1rem; }
+        .frame-coach .control-section.songs-only .field:first-child { display: none; }
+        .layout-coach .chord-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+        /* bottom tab bar */
+        .layout-coach .dev-stats { position: relative; margin: 0 auto 90px; max-width: 480px; width: 100%; box-sizing: border-box; }
+        .coach-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(480px, 100vw); z-index: 70;
+            display: flex; justify-content: space-around; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px);
+            border-top: 1px solid #eef0f4; box-shadow: 0 -4px 20px rgba(30, 27, 75, 0.08); padding: 6px 4px 8px; box-sizing: border-box; }
+        .coach-tabs button { flex: 1; min-height: 0; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            background: none; border: 0; color: #9ca3af; font-size: 0.7rem; font-weight: 600; padding: 0; }
+        .coach-tabs button .ico { font-size: 1.25rem; line-height: 1; }
+        .coach-tabs button[aria-selected="true"] { color: #4f46e5; }
+        .coach-tabs .songs-only, .coach-tabs .progressions-only { display: none; }
+        .layout-coach.view-songs .coach-tabs .songs-only, .layout-coach.view-progressions .coach-tabs .progressions-only { display: inline; }
         .container > .control-section { min-width: 0; }
         .line-label {
             z-index: 2;
@@ -3360,7 +3427,9 @@
             if (!layoutHome) rememberLayoutHome();
             restoreLayoutHome();
             LAYOUTS.forEach(l => document.body.classList.toggle(`layout-${l}`, l === value));
+            if (currentLayout !== undefined && value !== 'coach' && coachTab === 'tuner' && tunerOn) setTuner(false);
             buildLayoutFrame(value);
+            if (value === 'coach') setCoachTab(coachTab === 'tuner' ? 'play' : coachTab);
             renderSongList();
             renderChordLegend();
             updateStrokesVar();
@@ -3368,7 +3437,18 @@
             if (save) { try { localStorage.setItem(LAYOUT_KEY, value); } catch (e) { /* storage unavailable */ } }
             renderTimeline();
             renderFretboard(liveDiagramState.chord);
+            ensureStageChord();
             if (typeof onLayoutChange === 'function') onLayoutChange(value);
+        }
+
+        // Studio and Coach are built around the chord card, so it shows the first chord before you press Play
+        function ensureStageChord() {
+            if (liveDiagramState.chord || isPlaying || !currentProgressions.length) return;
+            if (!['studio', 'coach'].includes(currentLayout())) return;
+            const chords = getCurrentKeyInfo().chords;
+            updateLiveDiagram(chords[currentProgressions[activeRowIndex] ? currentProgressions[activeRowIndex][currentChordIndexInRow] : currentProgressions[0][0]],
+                              chordAfter(activeRowIndex, currentChordIndexInRow));
+            markTimelineBar(activeRowIndex, currentChordIndexInRow, false);
         }
 
         function loadLayout() {
@@ -3403,8 +3483,19 @@
                 sheet: ['#songInfo', '#chordLegend', '#resultsContainer'],
                 aside: ['#diagramPanel', '#tunerPanel', '#listenSection', '.ratings-panel'],
                 dock: ['.settings-bar']
+            },
+            coach: {
+                head: ['#viewHeading', '.view-tabs'],
+                play: ['#barTimeline', '#diagramPanel'],
+                transport: ['.settings-bar'],
+                chart: ['#resultsContainer'],
+                songs: ['#songListView', '.control-section.progressions-only', '.control-section.songs-only', '#songInfo', '#chordLegend'],
+                listen: ['#listenSection', '.ratings-panel'],
+                tuner: ['#tunerPanel']
             }
         };
+        // slots shown per Mobile coach tab ('transport' and 'chart' are shown with Play; transport also in Settings)
+        const COACH_PANES = { play: 'play', songs: 'songs', listen: 'listen', tuner: 'tuner', chart: 'play' };
 
         function buildLayoutFrame(layout) {
             const spec = LAYOUT_FRAMES[layout];
@@ -3438,12 +3529,70 @@
                 };
                 slots.dock.appendChild(more);
                 frame.append(slots.head, cols, slots.dock);
+            } else if (layout === 'coach') {
+                Object.entries(slots).forEach(([name, slot]) => { if (COACH_PANES[name]) slot.dataset.pane = COACH_PANES[name]; });
+                const settings = document.createElement('div');
+                settings.className = 'slot slot-settings';
+                settings.dataset.pane = 'settings';
+                frame.append(slots.head, slots.play, slots.transport, slots.chart, slots.songs, slots.listen, slots.tuner, settings);
+                buildCoachTabs(frame);
             } else {
                 Object.values(slots).forEach(s => frame.appendChild(s));
             }
             document.querySelector('.app-layout').appendChild(frame);
             document.body.classList.add('framed');
             return slots;
+        }
+
+        // ---- Mobile coach tabs ----
+        const COACH_TABS = [
+            { id: 'play', ico: '♪', label: 'Play' },
+            { id: 'songs', ico: '☰', label: ['Chords', 'Songs'] },
+            { id: 'listen', ico: '◎', label: 'Listen' },
+            { id: 'tuner', ico: '⊙', label: 'Tuner' },
+            { id: 'settings', ico: '⚙', label: 'Settings' }
+        ];
+        let coachTab = 'play';
+
+        function buildCoachTabs(frame) {
+            const nav = document.createElement('nav');
+            nav.className = 'coach-tabs';
+            nav.setAttribute('role', 'tablist');
+            nav.setAttribute('aria-label', 'Coach sections');
+            COACH_TABS.forEach(t => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.setAttribute('role', 'tab');
+                b.dataset.tab = t.id;
+                const ico = document.createElement('span');
+                ico.className = 'ico';
+                ico.setAttribute('aria-hidden', 'true');
+                ico.textContent = t.ico;
+                b.appendChild(ico);
+                if (Array.isArray(t.label)) {
+                    const a = document.createElement('span'); a.className = 'progressions-only'; a.textContent = t.label[0];
+                    const c = document.createElement('span'); c.className = 'songs-only'; c.textContent = t.label[1];
+                    b.append(a, c);
+                } else b.append(t.label);
+                b.onclick = () => setCoachTab(t.id);
+                nav.appendChild(b);
+            });
+            frame.appendChild(nav);
+        }
+
+        function setCoachTab(id) {
+            const frame = document.querySelector('.frame-coach');
+            if (!frame) return;
+            const was = coachTab;
+            coachTab = id;
+            COACH_TABS.forEach(t => frame.classList.toggle(`tab-${t.id}`, t.id === id));
+            frame.querySelectorAll('.coach-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+            // the Tuner tab is the tuner: it listens while open
+            if (id === 'tuner' && !tunerOn) setTuner(true);
+            if (was === 'tuner' && id !== 'tuner' && tunerOn) setTuner(false);
+            if (id === 'play') { renderTimeline(); markTimelineBar(activeRowIndex, currentChordIndexInRow); }
+            if (id === 'songs') { renderSongList(); renderChordLegend(); }
+            window.scrollTo(0, 0);
         }
 
         // ---- Song list (Songbook and Mobile coach) ----
@@ -3525,7 +3674,7 @@
         function scheduleTimelineRender() {
             if (timelineQueued) return;
             timelineQueued = true;
-            requestAnimationFrame(() => { timelineQueued = false; renderTimeline(); renderChordLegend(); });
+            requestAnimationFrame(() => { timelineQueued = false; renderTimeline(); renderChordLegend(); ensureStageChord(); });
         }
 
         function renderTimeline() {
