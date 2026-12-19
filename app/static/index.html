@@ -3597,17 +3597,18 @@
             const incs = usageIncrements(usageData);
             let rows;
             if (usageView === 'request') {
-                rows = incs.map(i => ({ label: i.label, value: i.effective,
+                // newest change first, so the latest request is at the top
+                rows = incs.slice().reverse().map(i => ({ label: i.label, value: i.effective,
                     title: `${i.label}\n${i.requests} requests · ${formatCount(i.effective)} effective tokens\n` +
                            `${i.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – ${i.end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` }));
-                note.textContent = 'Each bar is the usage measured between two updates of this chart, roughly one change you asked for. Times are when each change was committed.';
+                note.textContent = 'Each bar is the usage measured between two updates of this chart, roughly one change you asked for, newest at the top. Times are when each change was committed.';
             } else {
                 const fmt = usageView === 'day'
                     ? { weekday: 'short', month: 'short', day: 'numeric' }
                     : { month: 'short', day: 'numeric', hour: 'numeric' };
-                rows = bucketUsage(incs, usageView).map(b => ({ label: b.time.toLocaleString([], fmt), value: b.effective,
+                rows = bucketUsage(incs, usageView).reverse().map(b => ({ label: b.time.toLocaleString([], fmt), value: b.effective,
                     title: `${formatCount(b.effective)} effective tokens (estimated)` }));
-                note.textContent = 'Usage is measured per change, not per minute, so each change is spread evenly over the time it took. Hours and days are in your local time.';
+                note.textContent = 'Newest at the top. Usage is measured per change, not per minute, so each change is spread evenly over the time it took. Hours and days are in your local time.';
             }
             const max = Math.max(1, ...rows.map(r => r.value));
             rowsEl.replaceChildren(...rows.map(r => {
@@ -3631,6 +3632,7 @@
                 return row;
             }));
             document.querySelectorAll('.usage-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === usageView)));
+            rowsEl.scrollTop = 0;
         }
 
         let usageHideTimer = null;
