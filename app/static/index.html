@@ -1061,6 +1061,103 @@
             .layout-studio .fb-svg { min-width: 720px; }
             .layout-studio .settings-bar { position: static; }
         }
+        /* ---------- Framed layouts ---------- */
+        .song-list-view, .chord-legend { display: none; }
+        body.framed .app-layout > .container, body.framed .app-layout > .side-panels { display: none; }
+        .layout-frame { width: 100%; min-width: 0; }
+        .layout-frame .slot { min-width: 0; }
+
+        /* ---------- Songbook: a lead sheet on paper ---------- */
+        body.layout-songbook { background: #efe9df; color: #2b2620; align-items: flex-start; padding: 10px 24px 160px;
+            --accent: #b4532a; --accent-hover: #8f3f1d; --accent-soft: #f6e3d8; --ink: #2b2620; --muted: #8a7f73;
+            --line: #d8ccbb; --line-soft: #e8dfd1; --field: #fffdf8; --panel: #fffdf8; --focus: 0 0 0 3px rgba(180, 83, 42, 0.3); }
+        .layout-songbook .app-layout { max-width: 1440px; }
+        .frame-songbook .slot-head { display: flex; align-items: center; gap: 20px; padding: 6px 4px 12px; }
+        .frame-songbook #viewHeading { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 1.5rem; margin: 0 auto 0 0; }
+        .frame-songbook .view-tabs { margin: 0; background: transparent; border: 0; }
+        .frame-songbook .view-tabs a { color: var(--muted); border-radius: 0; background: none; border-bottom: 2px solid transparent; }
+        .frame-songbook .view-tabs a[aria-current="page"] { color: var(--ink); background: none; border-bottom-color: var(--accent); }
+        .sb-cols { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+        .frame-songbook .slot-left, .frame-songbook .slot-aside { display: flex; flex-direction: column; gap: 14px; }
+        .frame-songbook .control-section, .frame-songbook .ratings-panel, .frame-songbook #diagramPanel {
+            background: var(--panel); border: 0; box-shadow: 0 1px 3px rgba(60, 40, 20, 0.12); border-radius: 12px; margin: 0; }
+        .frame-songbook .section-title, .frame-songbook .panel-title { color: var(--muted); }
+        .frame-songbook .control-section.songs-only .field-grid { grid-template-columns: 1fr; }
+        .frame-songbook .control-section.songs-only .field:first-child { display: none; }   /* the song list replaces the menu */
+        .layout-songbook .song-list-view { display: none; }
+        .layout-songbook.view-songs .song-list-view { display: flex; flex-direction: column; gap: 2px; }
+        .song-card { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "key title" "key by" "key meta"; gap: 0 10px; align-items: center;
+            text-align: left; min-height: 0; height: auto; padding: 9px 12px; border-radius: 10px; background: transparent; border: 0; color: var(--ink); font-weight: 400; }
+        .song-card:hover { background: rgba(255, 253, 248, 0.6); }
+        .song-card[aria-current="true"] { background: var(--panel); box-shadow: 0 1px 3px rgba(60, 40, 20, 0.12); }
+        .sc-key { grid-area: key; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.9rem; }
+        .sc-title { grid-area: title; font-weight: 600; font-size: 0.95rem; }
+        .sc-by { grid-area: by; font-size: 0.75rem; color: var(--muted); }
+        .sc-meta { grid-area: meta; font-size: 0.72rem; color: var(--muted); }
+        .sb-paper { background: #fffdf8; border-radius: 6px; box-shadow: 0 2px 10px rgba(60, 40, 20, 0.12), 0 0 0 1px #e8dfd1; padding: 28px 40px 36px; min-width: 0; }
+        .frame-songbook #songInfo { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
+        .frame-songbook #songInfo > strong:first-child { display: block; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 2.3rem; color: var(--ink); margin-bottom: 4px; }
+        .frame-songbook .arp-block { margin-top: 10px; }
+        .layout-songbook .chord-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 0 14px; border-bottom: 1px solid #eee4d6; margin-bottom: 18px; }
+        .legend-chord { display: flex; flex-direction: column; align-items: center; gap: 0; background: none; border: 0; min-height: 0; height: auto; padding: 2px 4px; color: var(--ink); }
+        .legend-chord:hover { background: #f6efe4; }
+        .legend-chord svg { width: 64px; height: auto; }
+        .lc-name { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 1.05rem; }
+        .lc-name small { font-family: system-ui, sans-serif; font-size: 0.65rem; color: var(--muted); margin-left: 3px; font-weight: 500; }
+        /* the chart as a lead sheet: four bars a line, chord names above, the pattern inside */
+        .frame-songbook #resultsContainer { margin: 0; display: flex; flex-direction: column; gap: 0; max-height: none; overflow: visible; }
+        .frame-songbook .progression-row { display: grid; grid-template-columns: 92px repeat(var(--bars, 4), minmax(0, 1fr)) auto; align-items: end;
+            gap: 0; background: none; border: 0; border-bottom: 1px solid #f1e9dc; border-radius: 0; box-shadow: none; padding: 30px 0 10px; margin: 0; min-height: 0; }
+        .frame-songbook .progression-row:not(.song-line)::before { content: ""; }
+        .frame-songbook .progression-row.active-playing { background: none; box-shadow: none; }
+        .frame-songbook .progress-overlay { display: none; }
+        .frame-songbook .line-label { grid-column: 1; align-self: center; font-size: 0.7rem; color: var(--muted); display: flex; flex-direction: column; }
+        .frame-songbook .line-label strong { color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.68rem; }
+        .frame-songbook .row-separator, .frame-songbook .duplicate-tag { display: none; }
+        .frame-songbook .chord-item-container { position: relative; height: 46px; border-left: 2px solid var(--ink); padding: 0; margin: 0; border-radius: 0;
+            background: none; display: flex; align-items: center; justify-content: space-around; min-width: 0; }
+        .frame-songbook .chord-item-container:last-of-type { border-right: 2px solid var(--ink); }
+        .frame-songbook .chord-item-container::after { content: var(--strokes, ""); color: #a89c8e; font-family: Georgia, serif; font-size: 1.05rem; letter-spacing: 0.25em; white-space: nowrap; overflow: hidden; }
+        .frame-songbook .chord-wrapper { position: absolute; top: -28px; left: 8px; }
+        .frame-songbook .chord-box { background: none; border: 0; box-shadow: none; padding: 0; min-width: 0; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+        .frame-songbook .chord-progress-overlay { background: rgba(180, 83, 42, 0.12); }
+        .frame-songbook .currently-playing-chord { background: #fbe9b7; }
+        .frame-songbook .currently-playing-chord .chord-box { background: none; color: var(--accent); transform: none; box-shadow: none; }
+        .frame-songbook .chord-item-container.played::after { color: #d9cfc2; }
+        .frame-songbook .chord-item-container.played .chord-box { color: #a89c8e; }
+        .frame-songbook .star-rating-container { grid-column: -1; align-self: center; margin-left: 10px; }
+        /* current chord, tuner, listening: the right column */
+        .frame-songbook #diagramPanel { padding: 14px; }
+        .frame-songbook #diagramPanel.active-glow { box-shadow: 0 0 0 2px var(--accent-soft), 0 1px 3px rgba(60, 40, 20, 0.12); }
+        .frame-songbook .tuner-panel { margin: 0; }
+        /* the player: a floating dock */
+        .frame-songbook .slot-dock { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 60; width: max-content; max-width: calc(100vw - 24px);
+            background: #2b2620; color: #f3ece1; border-radius: 28px; padding: 8px 10px; box-shadow: 0 10px 30px rgba(40, 25, 10, 0.35); display: flex; flex-direction: column; align-items: stretch; }
+        .frame-songbook .settings-bar { --field: #3a332b; --ink: #f3ece1; --line: #5a5047; --line-soft: #4a423a; --muted: #b9ad9d;
+            background: transparent; border: 0; padding: 0; margin: 0; gap: 6px 14px; }
+        .frame-songbook .settings-bar .settings-group:not(.sg-playback) { display: none; }
+        .frame-songbook .slot-dock.open .settings-bar .settings-group { display: flex; }
+        .frame-songbook .settings-bar .settings-title { color: #b9ad9d; }
+        .frame-songbook .settings-bar .shortcut-hint { display: none; }
+        .frame-songbook .settings-bar .play-btn { border-radius: 22px; background: var(--accent); }
+        .frame-songbook .settings-bar select, .frame-songbook .settings-bar input, .frame-songbook .settings-bar button:not(.play-btn) { background: #3a332b; color: #f3ece1; border-color: #5a5047; }
+        .frame-songbook .settings-bar .toggle { background: #3a332b; color: #f3ece1; border-color: #5a5047; }
+        .dock-more { align-self: flex-end; min-height: 26px; height: 26px; padding: 0 12px; margin-top: 4px; font-size: 0.75rem; background: transparent; color: #b9ad9d; border: 1px solid #5a5047; border-radius: 14px; }
+        @media (max-width: 1100px) {
+            .sb-cols { grid-template-columns: minmax(0, 1fr); }
+            .layout-songbook.view-songs .song-list-view { flex-direction: row; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
+            .song-card { flex: 0 0 210px; background: var(--panel); }
+            .frame-songbook .slot-aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+        }
+        @media (max-width: 600px) {
+            body.layout-songbook { padding: 8px 8px 120px; }
+            .sb-paper { padding: 18px 12px 24px; }
+            .frame-songbook .progression-row { grid-template-columns: repeat(var(--bars, 4), minmax(0, 1fr)) auto; padding-top: 44px; position: relative; }
+            .frame-songbook .line-label { position: absolute; top: 4px; left: 0; flex-direction: row; gap: 6px; }
+            .frame-songbook .chord-item-container::after { font-size: 0.8rem; letter-spacing: 0.08em; }
+            .frame-songbook .slot-dock { border-radius: 18px; width: calc(100vw - 16px); bottom: 40px; }
+            .frame-songbook .slot-dock:not(.open) .style-field { display: none; }
+        }
         .container > .control-section { min-width: 0; }
         .line-label {
             z-index: 2;
@@ -1339,6 +1436,7 @@
                 <button type="button" class="gen-btn" id="genBtn" onclick="generateNewProgressions()">Generate new chords</button>
             </section>
 
+            <div class="song-list-view" id="songListView" role="list" aria-label="Songs"></div>
             <section class="control-section songs-only" aria-labelledby="songTitle">
                 <h2 class="section-title" id="songTitle">Song</h2>
                 <div class="field-grid">
@@ -1463,6 +1561,7 @@
             <div class="fretboard-view" id="fretboardView" aria-label="Fretboard: where the current chord's notes are on the neck"></div>
             <div class="bar-timeline" id="barTimeline" role="list" aria-label="Bars: click one to jump there"></div>
             <div class="song-info" id="songInfo" hidden></div>
+            <div class="chord-legend" id="chordLegend" aria-label="Chords in this chart: click one to see and hear it"></div>
             <div class="results-list" id="resultsContainer"></div>
         </div>
 
@@ -2484,6 +2583,7 @@
             document.body.classList.toggle('view-songs', view === 'songs');
             document.body.classList.toggle('view-progressions', view === 'progressions');
             hideChordTooltip();
+            updateStrokesVar();
 
             const saved = viewState[view];
             if (saved && saved.progressions.length) {
@@ -2540,6 +2640,7 @@
 
         function setPlayStyle(value) {
             document.getElementById('playStyleInput').value = value;
+            updateStrokesVar();
             playStyleByView[currentView] = value;
             if (currentView === 'progressions') {
                 try { localStorage.setItem(PLAY_STYLE_KEY, value); } catch (e) { /* storage unavailable */ }
@@ -2559,6 +2660,8 @@
             stopRecording();
             updateRecordingPanel();
             setPlayButton(false);
+            updateStrokesVar();
+            renderSongList();
             generateNewProgressions();
         }
 
@@ -3254,7 +3357,13 @@
 
         function setLayout(value, save = true) {
             if (!LAYOUTS.includes(value)) value = 'classic';
+            if (!layoutHome) rememberLayoutHome();
+            restoreLayoutHome();
             LAYOUTS.forEach(l => document.body.classList.toggle(`layout-${l}`, l === value));
+            buildLayoutFrame(value);
+            renderSongList();
+            renderChordLegend();
+            updateStrokesVar();
             document.getElementById('layoutInput').value = value;
             if (save) { try { localStorage.setItem(LAYOUT_KEY, value); } catch (e) { /* storage unavailable */ } }
             renderTimeline();
@@ -3269,12 +3378,154 @@
             setLayout(LAYOUTS.includes(fromUrl) ? fromUrl : saved || 'classic', false);
         }
 
+        // ---- Framed layouts (Songbook, Mobile coach): sections move into the layout's columns ----
+        // The same elements (with their state and handlers) are moved, never copied, and go back to their
+        // original places, in order, when another layout is picked.
+        let layoutHome = null;
+        function rememberLayoutHome() {
+            layoutHome = ['.container', '.side-panels'].map(sel => {
+                const parent = document.querySelector(sel);
+                return { parent, kids: [...parent.children] };
+            });
+        }
+        function restoreLayoutHome() {
+            if (!layoutHome) return;
+            layoutHome.forEach(({ parent, kids }) => kids.forEach(k => parent.appendChild(k)));
+            document.querySelectorAll('.layout-frame').forEach(f => f.remove());
+            document.body.classList.remove('framed');
+        }
+
+        // slot name -> selectors, in order
+        const LAYOUT_FRAMES = {
+            songbook: {
+                head: ['#viewHeading', '.view-tabs'],
+                left: ['#songListView', '.control-section.progressions-only', '.control-section.songs-only'],
+                sheet: ['#songInfo', '#chordLegend', '#resultsContainer'],
+                aside: ['#diagramPanel', '#tunerPanel', '#listenSection', '.ratings-panel'],
+                dock: ['.settings-bar']
+            }
+        };
+
+        function buildLayoutFrame(layout) {
+            const spec = LAYOUT_FRAMES[layout];
+            if (!spec) return;
+            const frame = document.createElement('div');
+            frame.className = `layout-frame frame-${layout}`;
+            const slots = {};
+            Object.keys(spec).forEach(name => {
+                const slot = document.createElement('div');
+                slot.className = `slot slot-${name}`;
+                spec[name].forEach(sel => document.querySelectorAll(sel).forEach(el => slot.appendChild(el)));
+                slots[name] = slot;
+            });
+            if (layout === 'songbook') {
+                const cols = document.createElement('div');
+                cols.className = 'sb-cols';
+                const paper = document.createElement('div');
+                paper.className = 'sb-paper';
+                paper.appendChild(slots.sheet);
+                cols.append(slots.left, paper, slots.aside);
+                const more = document.createElement('button');
+                more.type = 'button';
+                more.className = 'dock-more';
+                more.textContent = 'More ▴';
+                more.title = 'Display and sound settings';
+                more.setAttribute('aria-expanded', 'false');
+                more.onclick = () => {
+                    const open = slots.dock.classList.toggle('open');
+                    more.setAttribute('aria-expanded', String(open));
+                    more.textContent = open ? 'Less ▾' : 'More ▴';
+                };
+                slots.dock.appendChild(more);
+                frame.append(slots.head, cols, slots.dock);
+            } else {
+                Object.values(slots).forEach(s => frame.appendChild(s));
+            }
+            document.querySelector('.app-layout').appendChild(frame);
+            document.body.classList.add('framed');
+            return slots;
+        }
+
+        // ---- Song list (Songbook and Mobile coach) ----
+        function songChordNames(song) {
+            const chords = getKeyInfo(song.key).chords;
+            const seen = [];
+            song.rows.flat().forEach(i => { if (!seen.includes(i)) seen.push(i); });
+            return seen.map(i => chords[i].name);
+        }
+
+        function renderSongList() {
+            const box = document.getElementById('songListView');
+            if (!box) return;
+            const cur = document.getElementById('songInput').value;
+            box.replaceChildren(...PD_SONGS.map(song => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'song-card';
+                b.setAttribute('role', 'listitem');
+                if (song.id === cur) b.setAttribute('aria-current', 'true');
+                const style = ARPEGGIO_PATTERNS[song.style] || STRUM_PATTERNS[song.style];
+                const t = document.createElement('span'); t.className = 'sc-title'; t.textContent = song.title;
+                const by = document.createElement('span'); by.className = 'sc-by'; by.textContent = /\d{4}/.test(song.by) ? song.by : `${song.by}, ${song.year}`;
+                const meta = document.createElement('span'); meta.className = 'sc-meta';
+                meta.textContent = `♩ ${song.bpm} · ${style ? style.name : ''} · ${songChordNames(song).join(' ')}`;
+                const key = document.createElement('span'); key.className = 'sc-key'; key.textContent = song.key;
+                b.append(key, t, by, meta);
+                b.onclick = () => { if (!isSongMode()) setView('songs'); selectSong(song.id); };
+                return b;
+            }));
+        }
+
+        // ---- Chord legend: a box for each chord in the chart ----
+        function renderChordLegend() {
+            const box = document.getElementById('chordLegend');
+            if (!box || getComputedStyle(box).display === 'none') return;
+            const chords = getCurrentKeyInfo().chords;
+            const used = [];
+            currentProgressions.slice(0, isSongMode() ? undefined : 6).flat().forEach(i => { if (!used.includes(i)) used.push(i); });
+            box.replaceChildren(...used.map(i => {
+                const chord = chords[i];
+                const fig = document.createElement('button');
+                fig.type = 'button';
+                fig.className = 'legend-chord';
+                fig.title = `${chord.name} (${chord.label}): show and hear it`;
+                const name = document.createElement('span');
+                name.className = 'lc-name';
+                name.textContent = chord.name;
+                const num = document.createElement('small');
+                num.textContent = chord.label;
+                name.appendChild(num);
+                fig.append(name, renderChordBox(chord, { showNotes: false }));
+                fig.onclick = () => previewChord(chord);
+                return fig;
+            }));
+        }
+
+        // Show a chord in the Current Chord panel and strum it once (when not playing)
+        function previewChord(chord) {
+            updateLiveDiagram(chord, null);
+            if (isPlaying || listening) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const toneId = document.getElementById('toneInput').value;
+            const tone = TONES[toneId] || TONES.acoustic;
+            playPlan(audioCtx, masterGain, audioCtx.currentTime + 0.03, planStrum(chord.stringFreqs, 'D-------', 2.2, 1, tone.strum), toneId, toneChains, pluckCache);
+        }
+
+        // The pattern written inside each bar of the lead sheet
+        function updateStrokesVar() {
+            const style = currentPlayStyle();
+            const text = ARPEGGIO_PATTERNS[style] ? ARPEGGIO_PATTERNS[style].steps.join(' ')
+                : [...(STRUM_PATTERNS[style] || STRUM_PATTERNS.strum).steps].map(t => STRUM_SYMBOLS[t]).join(' ');
+            document.getElementById('resultsContainer').style.setProperty('--strokes', JSON.stringify(text));
+        }
+
         // ---- Bar timeline: every bar of the song (or of the progressions so far), following playback ----
         let timelineQueued = false;
         function scheduleTimelineRender() {
             if (timelineQueued) return;
             timelineQueued = true;
-            requestAnimationFrame(() => { timelineQueued = false; renderTimeline(); });
+            requestAnimationFrame(() => { timelineQueued = false; renderTimeline(); renderChordLegend(); });
         }
 
         function renderTimeline() {
@@ -3529,6 +3780,11 @@
                 activeBox.classList.add('currently-playing-chord');
             }
             markTimelineBar(internalRowIds.indexOf(rowUniqueId), chordPos);
+            let passed = true;
+            document.querySelectorAll('.chord-item-container').forEach(el => {
+                if (el === activeBox) passed = false;
+                el.classList.toggle('played', passed && !!activeBox);
+            });
 
             document.querySelectorAll('.progression-row').forEach(row => row.classList.remove('active-playing'));
             const targetRow = document.getElementById(`row-${rowUniqueId}`);
