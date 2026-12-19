@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-18T16:53:46-07:00",
+      "updated": "2026-12-18T17:01:05-07:00",
       "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios, reference recordings, strum patterns and human feel, picking indicator, per-song tempo and style, compact settings bar, tuner",
-      "requests": 465,
+      "requests": 472,
       "tokens": {
-        "input": 1086,
-        "cacheWrite": 1332694,
-        "cacheRead": 187524526,
-        "output": 458036
+        "input": 1104,
+        "cacheWrite": 1337399,
+        "cacheRead": 190495406,
+        "output": 461378
       },
       "snapshots": [
         {
@@ -187,6 +187,17 @@
             "cacheWrite": 1332694,
             "cacheRead": 187524526,
             "output": 458036
+          }
+        },
+        {
+          "time": "2026-12-18T17:01:05-07:00",
+          "label": "Usage chart: hours and days newest first (#22)",
+          "requests": 472,
+          "tokens": {
+            "input": 1104,
+            "cacheWrite": 1337399,
+            "cacheRead": 190495406,
+            "output": 461378
           }
         }
       ]

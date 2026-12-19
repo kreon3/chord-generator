@@ -3606,9 +3606,9 @@
                 const fmt = usageView === 'day'
                     ? { weekday: 'short', month: 'short', day: 'numeric' }
                     : { month: 'short', day: 'numeric', hour: 'numeric' };
-                rows = bucketUsage(incs, usageView).map(b => ({ label: b.time.toLocaleString([], fmt), value: b.effective,
+                rows = bucketUsage(incs, usageView).reverse().map(b => ({ label: b.time.toLocaleString([], fmt), value: b.effective,
                     title: `${formatCount(b.effective)} effective tokens (estimated)` }));
-                note.textContent = 'Usage is measured per change, not per minute, so each change is spread evenly over the time it took. Hours and days are in your local time.';
+                note.textContent = 'Newest at the top. Usage is measured per change, not per minute, so each change is spread evenly over the time it took. Hours and days are in your local time.';
             }
             const max = Math.max(1, ...rows.map(r => r.value));
             rowsEl.replaceChildren(...rows.map(r => {
