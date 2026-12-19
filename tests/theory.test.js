@@ -356,3 +356,50 @@ test('every song starts on a known play style and a playable tempo', () => {
     }
     assert.ok(new Set(PD_SONGS.map(s => s.style)).size >= 4, 'songs use a variety of styles');
 });
+
+// ---- Fretboard and bar timeline (layouts) ----
+const LAY = (() => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'index.html'), 'utf8');
+    const c = {};
+    vm.createContext(c);
+    vm.runInContext(html.slice(html.indexOf(START), html.indexOf(END)) + '\nthis.api = { getKeyInfo, fretboardModel, timelineBars };', c);
+    return JSON.parse(JSON.stringify({ ok: true })) && c.api;
+})();
+const plainJ = x => JSON.parse(JSON.stringify(x));
+
+test('chords know their three tones, spelled by the key', () => {
+    const g = LAY.getKeyInfo('G').chords;
+    assert.deepEqual(plainJ(g[0].tones).map(t => t.name), ['G', 'B', 'D']);
+    assert.deepEqual(plainJ(g[1].tones).map(t => t.name), ['A', 'C', 'E']);       // Am
+    assert.deepEqual(plainJ(g[6].tones).map(t => t.name), ['F#', 'A', 'C']);      // F#dim
+    assert.deepEqual(plainJ(LAY.getKeyInfo('F').chords[3].tones).map(t => t.name), ['Bb', 'D', 'F']);
+});
+
+test('fretboard: every chord tone on the neck, with the taught shape marked', () => {
+    const G = LAY.getKeyInfo('G').chords[0];                                    // 3 2 0 0 0 3
+    const fb = plainJ(LAY.fretboardModel(G, 12));
+    assert.ok(fb.every(n => [7, 11, 2].includes(n.pc)));
+    const shape = fb.filter(n => n.inShape).map(n => `${n.string}:${n.fret}:${n.name}`);
+    assert.deepEqual(shape, ['0:3:G', '1:2:B', '2:0:D', '3:0:G', '4:0:B', '5:3:G']);
+    assert.ok(fb.find(n => n.string === 0 && n.fret === 3).isRoot);
+    assert.ok(!fb.find(n => n.string === 1 && n.fret === 2).isRoot);
+    // each string has the chord's notes at least 3 times in 12 frets
+    for (let s = 0; s < 6; s++) assert.ok(fb.filter(n => n.string === s).length >= 3);
+    // every played string of every chord in every key lands on a marked shape note
+    for (const key of ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Am', 'Em', 'F#m', 'C#m']) {
+        LAY.getKeyInfo(key).chords.forEach(ch => {
+            const m = plainJ(LAY.fretboardModel(ch, 15));
+            ch.frets.forEach((f, s) => { if (f !== null && f <= 15) assert.ok(m.some(n => n.string === s && n.fret === f && n.inShape), `${key} ${ch.name} string ${s}`); });
+        });
+    }
+});
+
+test('timeline: one entry per bar with sections where lines start', () => {
+    const chords = LAY.getKeyInfo('G').chords;
+    const bars = plainJ(LAY.timelineBars([[0, 0, 4, 0], [3, 0, 4, 0]], chords, ['Verse', 'Chorus']));
+    assert.equal(bars.length, 8);
+    assert.deepEqual(bars.map(b => b.name).join(' '), 'G G D G C G D G');
+    assert.deepEqual(bars.map(b => b.section), ['Verse', '', '', '', 'Chorus', '', '', '']);
+    assert.deepEqual([bars[5].row, bars[5].pos, bars[5].bar], [1, 1, 6]);
+    assert.equal(bars[2].label, 'V');
+});

@@ -947,6 +947,120 @@
             .tuner-note { width: 76px; font-size: 3rem; }
             .tuner-strings button { min-width: 44px; }
         }
+        /* ---------- Layouts (shared) ---------- */
+        .bar-timeline, .fretboard-view { display: none; }
+        .layout-select { width: auto; max-width: 170px; font-size: 0.82rem; }
+        .bar-timeline { gap: 10px; overflow-x: auto; padding: 8px 10px 10px; scrollbar-width: thin; }
+        .tl-group { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+        .tl-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; border-top: 2px solid var(--line-soft); padding-top: 3px; }
+        .tl-bars { display: flex; gap: 4px; }
+        .tl-bar { min-height: 0; height: 44px; min-width: 50px; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 8px; background: var(--field); border: 1px solid var(--line-soft); color: var(--ink); line-height: 1.05; }
+        .tl-bar b { font-size: 0.95rem; }
+        .tl-bar small { font-size: 0.64rem; color: var(--muted); font-weight: 600; }
+        .tl-bar.done { opacity: 0.55; }
+        .tl-bar.cur { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+        .tl-bar.cur small { color: rgba(255, 255, 255, 0.8); }
+        .fretboard-view { flex-direction: column; gap: 4px; padding: 8px 12px 6px; }
+        .fb-head { font-size: 0.8rem; font-weight: 700; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+        .fb-legend { font-weight: 400; font-size: 0.72rem; color: var(--muted); }
+        .fb-svg { width: 100%; height: auto; display: block; }
+        .fb-svg text { font-family: system-ui, sans-serif; }
+        .fb-fret { stroke: #8b7a66; stroke-width: 2; }
+        .fb-nut { stroke: #e7e5e4; stroke-width: 6; }
+        .fb-inlay { fill: rgba(139, 122, 102, 0.35); }
+        .fb-string { stroke: #c9b79c; }
+        .fb-string.picked { stroke: #f59e0b; stroke-width: 4; }
+        .fb-strname, .fb-fretnum { fill: #9ca3af; font-size: 12px; }
+        .fb-fretnum { text-anchor: middle; font-size: 10px; }
+        .fb-mute { fill: #9ca3af; font-size: 15px; text-anchor: middle; }
+        .fb-note circle { fill: #3f362c; stroke: none; }
+        .fb-note text { fill: #d6c8b4; font-size: 9.5px; font-weight: 700; text-anchor: middle; }
+        .fb-note.shape circle { fill: #f5f5f4; }
+        .fb-note.shape text { fill: #111; font-size: 10.5px; }
+        .fb-note.root circle { stroke: #60a5fa; stroke-width: 2.5; }
+
+        /* ---------- Practice studio: dark, built around the current chord ---------- */
+        body.layout-studio { background: #0f1115; color: #e5e7eb; align-items: flex-start; padding: 14px 18px;
+            --accent: #f59e0b; --accent-hover: #d97706; --accent-soft: rgba(245, 158, 11, 0.14);
+            --ink: #e5e7eb; --muted: #9ca3af; --line: #374151; --line-soft: #262b37; --field: #11141b; --panel: #151821;
+            --focus: 0 0 0 3px rgba(245, 158, 11, 0.4); }
+        .layout-studio .app-layout { display: grid; max-width: 1500px; gap: 14px 16px; align-items: start;
+            grid-template-columns: minmax(0, 1fr) 400px;
+            grid-template-areas:
+                "title tabs"
+                "bar bar"
+                "tuner tuner"
+                "timeline timeline"
+                "stage controls"
+                "stage songinfo"
+                "fret listen"
+                "results ratings"; }
+        .layout-studio .container, .layout-studio .side-panels { display: contents; }
+        .layout-studio #viewHeading { grid-area: title; margin: 0; font-size: 1.3rem; color: #f3f4f6; align-self: center; }
+        .layout-studio .view-tabs { grid-area: tabs; margin: 0; justify-self: end; }
+        .layout-studio .settings-bar { grid-area: bar; margin: 0; position: sticky; top: 0; z-index: 40; background: #151821f2; backdrop-filter: blur(6px); border-color: #262b37; }
+        .layout-studio .tuner-panel { grid-area: tuner; margin: 0; }
+        .layout-studio #diagramPanel { grid-area: stage; }
+        .layout-studio .control-section.progressions-only, .layout-studio .control-section.songs-only { grid-area: controls; margin: 0; }
+        .layout-studio #songInfo { grid-area: songinfo; margin: 0; }
+        .layout-studio .listen-section { grid-area: listen; margin: 0; }
+        .layout-studio .fretboard-view { grid-area: fret; display: flex; background: #1a1410; border: 1px solid #3b2f22; border-radius: 14px; }
+        .layout-studio .fb-head { color: #e7dccb; }
+        .layout-studio .bar-timeline { grid-area: timeline; display: flex; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 14px; }
+        .layout-studio #resultsContainer { grid-area: results; margin: 0; }
+        .layout-studio .ratings-panel { grid-area: ratings; }
+        .layout-studio .control-section, .layout-studio .ratings-panel, .layout-studio .song-info { background: var(--panel); border-color: var(--line-soft); color: var(--ink); box-shadow: none; }
+        .layout-studio .section-title, .layout-studio .panel-title { color: var(--muted); }
+        .layout-studio input, .layout-studio select, .layout-studio textarea { background: var(--field); color: var(--ink); border-color: var(--line); }
+        .layout-studio button:not(.play-btn):not(.tl-bar) { background: #232734; color: var(--ink); border-color: var(--line); }
+        .layout-studio .play-btn { background: #f59e0b; color: #111; }
+        .layout-studio .play-btn.playing { background: #ef4444; color: #fff; }
+        .layout-studio .toggle { background: var(--field); border-color: var(--line); color: var(--ink); }
+        .layout-studio .view-tabs { background: #151821; border-color: #262b37; }
+        .layout-studio .view-tabs a { color: var(--muted); }
+        .layout-studio .view-tabs a[aria-current="page"] { background: #2a2f3d; color: #fff; }
+        /* the stage: big chord, diagram, pattern and what's next */
+        .layout-studio #diagramPanel { background: #151821; border: 1px solid #262b37; box-shadow: none; color: var(--ink); border-radius: 18px; padding: 18px 24px;
+            display: grid; align-items: start; justify-items: start; gap: 8px 28px;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: "ptitle ptitle" "heading next" "pick pick" "heard heard" "diagram diagram" "legend legend"; }
+        .layout-studio #diagramPanel.active-glow { border-color: #f59e0b66; box-shadow: 0 0 0 1px #f59e0b33, 0 0 40px rgba(245, 158, 11, 0.08); }
+        .layout-studio #diagramPanel .panel-title { grid-area: ptitle; }
+        .layout-studio .chord-heading { grid-area: heading; display: flex; align-items: baseline; gap: 12px; }
+        .layout-studio .diagram-chord-name { font-size: 5rem; line-height: 0.95; letter-spacing: -0.04em; color: #fff; }
+        .layout-studio .degree-badge { background: #2a2f3d; color: #fbbf24; font-size: 1.1rem; padding: 4px 12px; }
+        /* the diagram and tab are drawn for paper, so they sit on a light card */
+        .layout-studio #liveDiagram { grid-area: diagram; justify-self: stretch; display: flex; justify-content: center; gap: 28px;
+            background: #f8fafc; border-radius: 14px; padding: 8px 16px; color: #1f2937; }
+        .layout-studio #diagramPanel .panel-title { margin-bottom: 0; }
+        .layout-studio #diagramPanel > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+        .layout-studio #liveDiagram svg { height: 170px; width: auto; }
+        .layout-studio #livePick { grid-area: pick; font-size: 1.25rem; }
+        .layout-studio #liveNext { grid-area: next; font-size: 1.1rem; color: var(--muted); align-self: center; }
+        .layout-studio #liveNext strong { color: #fbbf24; font-size: 1.6rem; }
+        .layout-studio #liveHeard { grid-area: heard; }
+        .layout-studio #diagramLegend { grid-area: legend; color: var(--muted); }
+        /* chart rows */
+        .layout-studio .progression-row { background: var(--panel); border-color: var(--line-soft); color: var(--ink); }
+        .layout-studio .progression-row.active-playing { border-color: #f59e0b88; }
+        .layout-studio .chord-box { background: #1e2230; color: var(--ink); border-color: var(--line); }
+        .layout-studio .currently-playing-chord .chord-box { background: #f59e0b; color: #111; border-color: #f59e0b; }
+        .layout-studio .line-label, .layout-studio .row-separator { color: var(--muted); }
+        .layout-studio .dev-stats { background: #151821; color: var(--muted); border-color: #262b37; }
+        .layout-studio .tl-bar.cur { color: #111; }
+        .layout-studio .tl-bar.cur small { color: #5b3a00; }
+        @media (max-width: 950px) {
+            .layout-studio .app-layout { grid-template-columns: minmax(0, 1fr);
+                grid-template-areas: "title" "tabs" "bar" "tuner" "timeline" "stage" "fret" "controls" "songinfo" "results" "listen" "ratings"; }
+            .layout-studio .view-tabs { justify-self: start; }
+            .layout-studio #diagramPanel { padding: 14px; gap: 6px 14px; }
+            .layout-studio .diagram-chord-name { font-size: 3.6rem; }
+            .layout-studio #liveDiagram { flex-wrap: wrap; gap: 12px; min-width: 0; box-sizing: border-box; max-width: 100%; overflow: hidden; }
+            .layout-studio #liveDiagram svg { height: 140px; max-width: 100%; }
+            .layout-studio .fretboard-view { overflow-x: auto; }
+            .layout-studio .fb-svg { min-width: 720px; }
+            .layout-studio .settings-bar { position: static; }
+        }
         .container > .control-section { min-width: 0; }
         .line-label {
             z-index: 2;
@@ -1274,6 +1388,12 @@
                 <div class="settings-group" role="group" aria-labelledby="displayTitle">
                     <h2 class="settings-title" id="displayTitle">Display</h2>
                     <div class="settings-row">
+                        <select id="layoutInput" class="layout-select" aria-label="Layout" title="Layout: how the app is arranged" onchange="setLayout(this.value)">
+                            <option value="classic">Classic layout</option>
+                            <option value="studio">Practice studio</option>
+                            <option value="songbook">Songbook</option>
+                            <option value="coach">Mobile coach</option>
+                        </select>
                         <label class="toggle" title="Show chord names next to the Roman numerals"><input type="checkbox" id="showNamesInput" checked onchange="updateExistingDisplay()"> Names</label>
                         <label class="toggle" title="Show the chord diagram and tab"><input type="checkbox" id="showDiagramInput" checked onchange="setDiagramVisible(this.checked)"> Diagram</label>
                         <label class="toggle" title="Show each string's frequency in Hz under the chord diagram"><input type="checkbox" id="showFreqsInput" onchange="setShowFrequencies(this.checked)"> Hz</label>
@@ -1318,7 +1438,7 @@
                 <div class="tuner-strings" id="tunerStrings" role="group" aria-label="Strings: click one to hear its pitch and tune to it"></div>
             </section>
 
-            <section class="control-section" aria-labelledby="listenTitle">
+            <section class="control-section listen-section" id="listenSection" aria-labelledby="listenTitle">
                 <h2 class="section-title" id="listenTitle">Listen and score</h2>
                 <div class="control-row">
                     <label class="toggle"><input type="checkbox" id="listenInput" onchange="setListening(this.checked)"> Listen to my guitar</label>
@@ -1340,6 +1460,8 @@
                     A Rocksmith Real Tone Cable (or any USB guitar interface) shows up in Input.</p>
             </section>
 
+            <div class="fretboard-view" id="fretboardView" aria-label="Fretboard: where the current chord's notes are on the neck"></div>
+            <div class="bar-timeline" id="barTimeline" role="list" aria-label="Bars: click one to jump there"></div>
             <div class="song-info" id="songInfo" hidden></div>
             <div class="results-list" id="resultsContainer"></div>
         </div>
@@ -1430,6 +1552,7 @@
 
         // Standard tuning, low E to high E, as MIDI note numbers
         const STRING_MIDI = [40, 45, 50, 55, 59, 64];
+        const CHORD_INTERVALS = { maj: [0, 4, 7], min: [0, 3, 7], dim: [0, 3, 6] };
         const STRING_NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
 
         // Common open-position shapes (low E -> high E, null = muted), keyed by "pitchClass:quality"
@@ -1564,6 +1687,8 @@
                     quality,
                     frets,
                     rootPc: note.pc,
+                    // root, third and fifth, spelled the way the key spells them
+                    tones: CHORD_INTERVALS[quality].map(iv => { const pc = (note.pc + iv) % 12; return { pc, name: pcName[pc] }; }),
                     stringNotes: frets.map((f, s) => f === null ? null : pcName[(STRING_MIDI[s] + f) % 12]),
                     stringFreqs: frets.map((f, s) => f === null ? null : 440 * Math.pow(2, (STRING_MIDI[s] + f - 69) / 12)),
                     tab: voicingToTab(frets),
@@ -1717,6 +1842,34 @@
                 return bass;
             };
             return pattern.steps.map(t => t === 'B' ? bass : t === 'A' ? alt : treble(t));
+        }
+
+        // Every place on the neck (frets 0..frets) where one of the chord's notes sits. inShape marks the
+        // notes of the shape the app teaches; isRoot the chord's root. Strings: 0 = low E ... 5 = high e.
+        function fretboardModel(chord, frets = 12) {
+            const out = [];
+            STRING_MIDI.forEach((open, string) => {
+                for (let fret = 0; fret <= frets; fret++) {
+                    const pc = (open + fret) % 12;
+                    const tone = chord.tones.find(t => t.pc === pc);
+                    if (!tone) continue;
+                    out.push({ string, fret, pc, name: tone.name, isRoot: pc === chord.rootPc,
+                               degree: chord.tones.indexOf(tone), inShape: chord.frets[string] === fret });
+                }
+            });
+            return out;
+        }
+
+        // One entry per bar for the bar timeline: where it is (row, position), the chord, and the section
+        // that starts there (songs). rows: arrays of chord indexes; sections: a label per row or ''.
+        function timelineBars(rows, chords, sections = []) {
+            const bars = [];
+            rows.forEach((row, r) => row.forEach((ci, pos) => {
+                const chord = chords[ci];
+                bars.push({ row: r, pos, bar: bars.length + 1, name: chord.name, label: chord.label,
+                            section: pos === 0 ? (sections[r] || '') : '' });
+            }));
+            return bars;
         }
 
         // ---------- End music theory engine ----------
@@ -2681,6 +2834,7 @@
 
             const activeChord = getCurrentKeyInfo().chords[currentProgressions[activeRowIndex][currentChordIndexInRow]];
             updateLiveDiagram(activeChord, chordAfter(activeRowIndex, currentChordIndexInRow));
+            markTimelineBar(rowIndex, chordIndex);
 
             if (isPlaying) {
                 nextNoteTime = audioCtx.currentTime;
@@ -2755,6 +2909,7 @@
         }
 
         function renderSingleRow(seq, rowUniqueId, currentRowNumber, duplicateOfRowNumber = null) {
+            scheduleTimelineRender();
             const container = document.getElementById('resultsContainer');
             const selectedKey = currentKeyValue();
             const showNames = document.getElementById('showNamesInput').checked;
@@ -3088,6 +3243,140 @@
             osc.stop(time + 0.06);
         }
 
+        // ---------- Layouts: Classic, Practice studio, Songbook, Mobile coach ----------
+        // All layouts share the same controls and state; a body class rearranges and restyles them.
+        const LAYOUTS = ['classic', 'studio', 'songbook', 'coach'];
+        const LAYOUT_KEY = 'layout';
+
+        function currentLayout() {
+            return LAYOUTS.find(l => document.body.classList.contains(`layout-${l}`)) || 'classic';
+        }
+
+        function setLayout(value, save = true) {
+            if (!LAYOUTS.includes(value)) value = 'classic';
+            LAYOUTS.forEach(l => document.body.classList.toggle(`layout-${l}`, l === value));
+            document.getElementById('layoutInput').value = value;
+            if (save) { try { localStorage.setItem(LAYOUT_KEY, value); } catch (e) { /* storage unavailable */ } }
+            renderTimeline();
+            renderFretboard(liveDiagramState.chord);
+            if (typeof onLayoutChange === 'function') onLayoutChange(value);
+        }
+
+        function loadLayout() {
+            const fromUrl = new URLSearchParams(location.search).get('layout');
+            let saved = null;
+            try { saved = localStorage.getItem(LAYOUT_KEY); } catch (e) { /* storage unavailable */ }
+            setLayout(LAYOUTS.includes(fromUrl) ? fromUrl : saved || 'classic', false);
+        }
+
+        // ---- Bar timeline: every bar of the song (or of the progressions so far), following playback ----
+        let timelineQueued = false;
+        function scheduleTimelineRender() {
+            if (timelineQueued) return;
+            timelineQueued = true;
+            requestAnimationFrame(() => { timelineQueued = false; renderTimeline(); });
+        }
+
+        function renderTimeline() {
+            const box = document.getElementById('barTimeline');
+            if (!box || getComputedStyle(box).display === 'none') return;
+            const keyInfo = getCurrentKeyInfo();
+            const sections = isSongMode() ? (currentSong().sections || []) : currentProgressions.map((_, r) => `Row ${internalRowIds[r] + 1}`);
+            const bars = timelineBars(currentProgressions, keyInfo.chords, sections);
+            const groups = [];
+            bars.forEach(b => {
+                if (b.section || !groups.length) groups.push({ label: b.section, bars: [] });
+                groups[groups.length - 1].bars.push(b);
+            });
+            box.replaceChildren(...groups.map(g => {
+                const grp = document.createElement('div');
+                grp.className = 'tl-group';
+                grp.setAttribute('role', 'listitem');
+                const lab = document.createElement('div');
+                lab.className = 'tl-label';
+                lab.textContent = g.label || '\u00a0';
+                const row = document.createElement('div');
+                row.className = 'tl-bars';
+                g.bars.forEach(b => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'tl-bar';
+                    btn.dataset.row = b.row;
+                    btn.dataset.pos = b.pos;
+                    btn.title = `Bar ${b.bar}: ${b.name} (${b.label})`;
+                    const name = document.createElement('b');
+                    name.textContent = b.name;
+                    const num = document.createElement('small');
+                    num.textContent = b.label;
+                    btn.append(name, num);
+                    btn.onclick = () => seekToPosition(b.row, b.pos);
+                    row.appendChild(btn);
+                });
+                grp.append(lab, row);
+                return grp;
+            }));
+            markTimelineBar(activeRowIndex, currentChordIndexInRow, false);
+        }
+
+        function markTimelineBar(row, pos, scroll = true) {
+            const box = document.getElementById('barTimeline');
+            if (!box) return;
+            let passed = true;
+            box.querySelectorAll('.tl-bar').forEach(b => {
+                const here = Number(b.dataset.row) === row && Number(b.dataset.pos) === pos;
+                if (here) passed = false;
+                b.classList.toggle('cur', here);
+                b.classList.toggle('done', passed && !here);
+                if (here && scroll && box.scrollWidth > box.clientWidth) {
+                    const target = b.offsetLeft - box.clientWidth / 3;
+                    box.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+                }
+            });
+        }
+
+        // ---- Fretboard: where the current chord's notes are on the neck ----
+        function renderFretboard(chord) {
+            const box = document.getElementById('fretboardView');
+            if (!box || getComputedStyle(box).display === 'none') return;
+            if (!chord) { box.replaceChildren(); return; }
+            const FRETS = 12, W = 1000, H = 132, nut = 46, right = 12, top = 14, gap = (H - 2 * top) / 5;
+            const fw = (W - nut - right) / FRETS;
+            const sy = s => top + (5 - s) * gap;                     // high e at the top, like tab
+            const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fb-svg', role: 'img',
+                'aria-label': `${chord.name} notes on the neck: ${chord.tones.map(t => t.name).join(', ')}` });
+            [3, 5, 7, 9].forEach(f => svg.appendChild(svgEl('circle', { cx: nut + (f - 0.5) * fw, cy: H / 2, r: 6, class: 'fb-inlay' })));
+            [H / 2 - gap, H / 2 + gap].forEach(y => svg.appendChild(svgEl('circle', { cx: nut + 11.5 * fw, cy: y, r: 6, class: 'fb-inlay' })));
+            for (let f = 0; f <= FRETS; f++) {
+                svg.appendChild(svgEl('line', { x1: nut + f * fw, x2: nut + f * fw, y1: top - 4, y2: H - top + 4, class: f ? 'fb-fret' : 'fb-nut' }));
+                if (f && f % 2 === 1 || f === 12) svg.appendChild(svgEl('text', { x: nut + (f - 0.5) * fw, y: H - 1, class: 'fb-fretnum' }, String(f)));
+            }
+            const names = ['E', 'A', 'D', 'G', 'B', 'e'];
+            for (let s = 0; s < 6; s++) {
+                svg.appendChild(svgEl('line', { x1: nut, x2: W - right, y1: sy(s), y2: sy(s), class: 'fb-string', 'data-string': s,
+                    'stroke-width': 1 + (5 - s) * 0.35 }));
+                svg.appendChild(svgEl('text', { x: 8, y: sy(s) + 4, class: 'fb-strname' }, names[s]));
+                if (chord.frets[s] === null) svg.appendChild(svgEl('text', { x: nut - 14, y: sy(s) + 4, class: 'fb-mute' }, '×'));
+            }
+            fretboardModel(chord, FRETS).forEach(n => {
+                const x = n.fret ? nut + (n.fret - 0.5) * fw : nut - 14;
+                if (!n.fret && chord.frets[n.string] === null) return;    // muted string: no open-note dot
+                const cls = `fb-note${n.inShape ? ' shape' : ''}${n.isRoot ? ' root' : ''}`;
+                const g = svgEl('g', { class: cls, 'data-string': n.string });
+                g.appendChild(svgEl('circle', { cx: x, cy: sy(n.string), r: n.inShape ? 11 : 9 }));
+                g.appendChild(svgEl('text', { x, y: sy(n.string) + 3.5 }, n.name));
+                g.appendChild(svgEl('title', {}, `${n.name} · ${names[n.string]} string, fret ${n.fret}${n.inShape ? ' (in the shape)' : ''}`));
+                svg.appendChild(g);
+            });
+            const head = document.createElement('div');
+            head.className = 'fb-head';
+            head.textContent = `${chord.name} on the neck: ${chord.tones.map(t => t.name).join(' · ')}`;
+            const legend = document.createElement('span');
+            legend.className = 'fb-legend';
+            legend.textContent = 'filled = the shape shown · ring = root · others = same notes elsewhere';
+            head.appendChild(legend);
+            box.replaceChildren(head, svg);
+        }
+
         // ---- Picking indicator: steps a highlight through the pattern in time with playback ----
         const SHOW_PICKING_KEY = 'show_picking';
         let pickingTimers = [];
@@ -3108,20 +3397,20 @@
             pickingTimers.forEach(clearTimeout);
             pickingTimers = [];
             document.querySelectorAll('.arp-cell.now, .pick-line .pk.now').forEach(el => el.classList.remove('now'));
-            document.querySelectorAll('.dg-string.picked').forEach(el => el.classList.remove('picked'));
+            document.querySelectorAll('.dg-string.picked, .fb-string.picked').forEach(el => el.classList.remove('picked'));
         }
 
         function showPickingStep(i) {
             document.querySelectorAll('.arp-cell.now, .pick-line .pk.now').forEach(el => el.classList.remove('now'));
-            document.querySelectorAll('.dg-string.picked').forEach(el => el.classList.remove('picked'));
+            document.querySelectorAll('.dg-string.picked, .fb-string.picked').forEach(el => el.classList.remove('picked'));
             const cell = document.querySelectorAll('#patternStrip .arp-cell')[i];
             if (cell) cell.classList.add('now');
             const pk = document.querySelector(`#livePick .pk[data-step="${i}"]`);
             if (!pk) return;
             pk.classList.add('now');
             (pk.dataset.strings || '').split(',').filter(Boolean).forEach(st => {
-                const line = document.querySelector(`#liveDiagram .dg-string[data-string="${st}"]`);
-                if (line) line.classList.add('picked');
+                document.querySelectorAll(`#liveDiagram .dg-string[data-string="${st}"], #fretboardView .fb-string[data-string="${st}"]`)
+                    .forEach(line => line.classList.add('picked'));
             });
         }
 
@@ -3239,6 +3528,7 @@
             if (activeBox) {
                 activeBox.classList.add('currently-playing-chord');
             }
+            markTimelineBar(internalRowIds.indexOf(rowUniqueId), chordPos);
 
             document.querySelectorAll('.progression-row').forEach(row => row.classList.remove('active-playing'));
             const targetRow = document.getElementById(`row-${rowUniqueId}`);
@@ -3405,6 +3695,7 @@
 
         function updateLiveDiagram(chord, nextChord = null) {
             liveDiagramState = { chord, next: nextChord };
+            renderFretboard(chord);
             const pickEl = document.getElementById('livePick');
             const style = currentPlayStyle();
             pickEl.hidden = !chord;
@@ -4336,6 +4627,7 @@
         loadShowFrequencies();
         loadShowPicking();
         buildTunerStrings();
+        loadLayout();
         loadDevStats();
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);
         if (!RATINGS_ENDPOINT) document.getElementById('submitRatingsBtn').style.display = 'none';
