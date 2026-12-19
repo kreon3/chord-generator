@@ -1225,6 +1225,26 @@
         .coach-tabs button[aria-selected="true"] { color: #4f46e5; }
         .coach-tabs .songs-only, .coach-tabs .progressions-only { display: none; }
         .layout-coach.view-songs .coach-tabs .songs-only, .layout-coach.view-progressions .coach-tabs .progressions-only { display: inline; }
+        .listen-tip { font-size: 0.85rem; line-height: 1.4; background: #fffbeb; color: #78350f; border-radius: 10px; padding: 8px 10px; margin: 2px 0 8px; align-self: stretch; }
+        .listen-tip[hidden] { display: none; }
+        .layout-studio .listen-tip, .frame-coach .listen-tip { grid-column: 1 / -1; }
+        .practice-history { margin-top: 12px; border-top: 1px solid var(--line-soft); padding-top: 10px; font-size: 0.85rem; }
+        .ph-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .ph-head h3 { margin: 0; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+        .ph-clear, .layout-studio .ph-clear { min-height: 28px; height: 28px; padding: 0 10px; font-size: 0.75rem; background: transparent; color: var(--muted); border: 1px solid var(--line); box-shadow: none; }
+        .ph-empty { margin: 6px 0 0; color: var(--muted); }
+        .ph-summary { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+        .ph-song { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .ph-title { font-weight: 600; }
+        .ph-stat { color: var(--muted); }
+        .ph-stat.up { color: #15803d; }
+        .ph-stat.down { color: #b45309; }
+        .ph-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+        .ph-recent li { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: baseline; }
+        .ph-when { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+        .ph-score { font-weight: 700; }
+        .ph-score.good { color: #15803d; } .ph-score.ok { color: #b45309; } .ph-score.bad { color: #b91c1c; }
+        .ph-what { color: var(--ink); min-width: 0; }
         .container > .control-section { min-width: 0; }
         .line-label {
             z-index: 2;
@@ -1623,6 +1643,7 @@
                 <p class="listen-hint">Strum each chord as it comes up; each chord gets a score, and the diagram shows which notes were heard.
                     The app's guitar is muted while listening. Using a microphone? Headphones help.
                     A Rocksmith Real Tone Cable (or any USB guitar interface) shows up in Input.</p>
+                <div class="practice-history" id="practiceHistory"></div>
             </section>
 
             <div class="fretboard-view" id="fretboardView" aria-label="Fretboard: where the current chord's notes are on the neck"></div>
@@ -1643,6 +1664,7 @@
                     Next: <strong id="liveNextName"></strong> <span id="liveNextDegree"></span>
                 </div>
                 <div class="heard-line" id="liveHeard" hidden></div>
+                <div class="listen-tip" id="listenTip" hidden aria-live="polite"></div>
                 <div class="pick-line" id="livePick" hidden></div>
                 <div class="diagram-body" id="liveDiagram"></div>
                 <div class="diagram-legend" id="diagramLegend" hidden>
@@ -2437,6 +2459,64 @@
         function medianFreq(list) {
             const v = list.slice().sort((a, b) => a - b);
             return v.length ? v[Math.floor(v.length / 2)] : null;
+        }
+
+        // ---- Coaching tips from a listening result ----
+        // result: mergeResults output ({ heardAnything, notes: [{ string, name, heard }], extras: [names] });
+        // chord: { name, frets }. Returns at most two short, concrete tips, most useful first.
+        const STRING_LABELS = ['⑥ low E', '⑤ A', '④ D', '③ G', '② B', '① high e'];
+        const OPEN_NAMES = ['E', 'A', 'D', 'G', 'B', 'E'];
+        function listenTips(result, chord) {
+            if (!result.heardAnything) return ['Nothing heard yet: check the input level, or strum a little harder.'];
+            const tips = [];
+            const missing = result.notes.filter(n => !n.heard);
+            const fretted = chord.frets.filter(f => f !== null && f > 0);
+            const minFret = fretted.length ? Math.min(...fretted) : 0;
+            const barre = fretted.filter(f => f === minFret).length >= 3 && chord.frets[5] === minFret;
+            const played = chord.frets.map((f, s) => (f === null ? null : s)).filter(s => s !== null);
+            // a muted string that rang: its open note shows up as a wrong note
+            const hitMuted = chord.frets.map((f, s) => (f === null ? s : null)).filter(s => s !== null)
+                .find(s => result.extras.includes(OPEN_NAMES[s]) && !result.notes.some(n => n.name === OPEN_NAMES[s]));
+            if (hitMuted !== undefined) {
+                tips.push(`You hit the ${STRING_LABELS[hitMuted]} string, which isn't in ${chord.name}: start the strum on ${STRING_LABELS[played[0]]}.`);
+            }
+            if (missing.length) {
+                const bassMissing = missing.some(n => n.string === played[0]);
+                const barreMissing = barre && missing.some(n => chord.frets[n.string] === minFret);
+                const open = missing.filter(n => chord.frets[n.string] === 0);
+                const pressed = missing.filter(n => chord.frets[n.string] > 0);
+                if (missing.length >= 4) tips.push(`Most strings didn't ring: strum through all of ${chord.name}, from ${STRING_LABELS[played[0]]} down.`);
+                else if (barreMissing) tips.push(`The barre at fret ${minFret} isn't holding every string: roll your first finger slightly onto its bony edge and press just behind the fret.`);
+                else if (open.length) tips.push(`The open ${open.map(n => STRING_LABELS[n.string]).join(' and ')} string${open.length > 1 ? 's' : ''} didn't ring: arch your fingers so they don't touch ${open.length > 1 ? 'them' : 'it'}.`);
+                else if (pressed.length) {
+                    const n = pressed[0];
+                    tips.push(`${STRING_LABELS[n.string]} (fret ${chord.frets[n.string]}, ${n.name}) didn't ring clearly: press with your fingertip, just behind the fret.`);
+                }
+                if (bassMissing && missing.length < 4 && tips.length < 2) tips.push(`The bass note ${result.notes.find(n => n.string === played[0]).name} is missing: start the strum on ${STRING_LABELS[played[0]]}.`);
+            }
+            const otherWrong = result.extras.filter(x => hitMuted === undefined || x !== OPEN_NAMES[hitMuted]);
+            if (otherWrong.length && tips.length < 2) {
+                tips.push(`Wrong note ${otherWrong.join(', ')}: a finger may be on the wrong fret or string. Check the diagram.`);
+            }
+            return tips.slice(0, 2);
+        }
+
+        // ---- Practice history (kept in this browser) ----
+        // entry: { t (ms), view, title, key, chords, avg, weak: [{ name, avg }] }
+        function addPracticeEntry(list, entry, max = 200) {
+            return [entry, ...list].slice(0, max);
+        }
+        // Per song or key: sessions, best and latest average, and whether the latest beat the one before
+        function summarizePractice(list) {
+            const by = new Map();
+            list.forEach(e => {                                  // newest first
+                const s = by.get(e.title) || { title: e.title, sessions: 0, best: 0, latest: e.avg, previous: null, last: e.t };
+                if (s.sessions === 1) s.previous = e.avg;
+                s.sessions++;
+                s.best = Math.max(s.best, e.avg);
+                by.set(e.title, s);
+            });
+            return [...by.values()].map(s => ({ ...s, trend: s.previous === null ? 0 : Math.sign(s.latest - s.previous) }));
         }
 
         // ---------- End listening analysis ----------
@@ -4431,6 +4511,116 @@
         const LISTEN_SETTLE = 0.4;      // seconds after a chord starts before listening (strum + old chord fading)
         const INPUT_KEY = 'listen_input';
 
+        // ---- Practice history and tips (UI) ----
+        const HISTORY_KEY = 'practice_history';
+        let sessionByChord = new Map();       // chord name -> [scores] for this listening session
+        let sessionStarted = 0;
+
+        function loadPracticeHistory() {
+            try { const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+            catch (e) { return []; }
+        }
+        function savePracticeHistory(list) {
+            try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) { /* storage unavailable */ }
+        }
+
+        function practiceTitle() {
+            if (isSongMode()) return currentSong().title;
+            const v = currentKeyValue();
+            return `${v.endsWith('m') ? v.slice(0, -1) + ' minor' : v + ' major'} progressions`;
+        }
+
+        // Save the listening session (4 or more scored chords) and start a new one
+        function commitPracticeSession() {
+            if (sessionScores.length >= 4) {
+                const avg = Math.round(sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length);
+                const weak = [...sessionByChord.entries()]
+                    .map(([name, sc]) => ({ name, avg: Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) }))
+                    .filter(w => w.avg < 90).sort((a, b) => a.avg - b.avg).slice(0, 3);
+                savePracticeHistory(addPracticeEntry(loadPracticeHistory(), {
+                    t: Date.now(), view: currentView, title: practiceTitle(), key: currentKeyValue(),
+                    chords: sessionScores.length, avg, weak, minutes: Math.max(1, Math.round((Date.now() - sessionStarted) / 60000))
+                }));
+                renderPracticeHistory();
+            }
+            sessionScores = [];
+            sessionByChord = new Map();
+            sessionStarted = Date.now();
+        }
+
+        function renderPracticeHistory() {
+            const box = document.getElementById('practiceHistory');
+            if (!box) return;
+            const list = loadPracticeHistory();
+            const head = document.createElement('div');
+            head.className = 'ph-head';
+            const title = document.createElement('h3');
+            title.textContent = 'Practice history';
+            head.appendChild(title);
+            if (!list.length) {
+                const p = document.createElement('p');
+                p.className = 'ph-empty';
+                p.textContent = 'Turn on listening and play along: every session of 4 or more chords is saved here (in this browser only), with your average and the chords to work on.';
+                box.replaceChildren(head, p);
+                return;
+            }
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'ph-clear';
+            clear.textContent = 'Clear';
+            clear.title = 'Delete your saved practice history from this browser';
+            clear.onclick = () => {
+                if (!confirm('Delete your practice history from this browser? This can\u2019t be undone.')) return;
+                savePracticeHistory([]);
+                renderPracticeHistory();
+            };
+            head.appendChild(clear);
+            const summary = document.createElement('div');
+            summary.className = 'ph-summary';
+            summarizePractice(list).slice(0, 6).forEach(s => {
+                const row = document.createElement('div');
+                row.className = 'ph-song';
+                const name = document.createElement('span');
+                name.className = 'ph-title';
+                name.textContent = s.title;
+                const stat = document.createElement('span');
+                stat.className = 'ph-stat';
+                const trend = s.trend > 0 ? ' ▲' : s.trend < 0 ? ' ▼' : '';
+                stat.textContent = `${s.sessions} session${s.sessions > 1 ? 's' : ''} · best ${s.best}% · last ${s.latest}%${trend}`;
+                if (s.trend) stat.classList.add(s.trend > 0 ? 'up' : 'down');
+                row.append(name, stat);
+                summary.appendChild(row);
+            });
+            const recent = document.createElement('ol');
+            recent.className = 'ph-recent';
+            list.slice(0, 6).forEach(e => {
+                const li = document.createElement('li');
+                const when = document.createElement('span');
+                when.className = 'ph-when';
+                when.textContent = new Date(e.t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+                const score = document.createElement('span');
+                score.className = `ph-score ${scoreClass(e.avg)}`;
+                score.textContent = `${e.avg}%`;
+                const what = document.createElement('span');
+                what.className = 'ph-what';
+                what.textContent = `${e.title} · ${e.chords} chords${e.weak && e.weak.length ? ` · work on ${e.weak.map(w => `${w.name} (${w.avg}%)`).join(', ')}` : ''}`;
+                li.append(when, score, what);
+                recent.appendChild(li);
+            });
+            box.replaceChildren(head, summary, recent);
+        }
+
+        function showListenTip(chord, result) {
+            const el = document.getElementById('listenTip');
+            if (!el) return;
+            const tips = listenTips(result, chord);
+            el.hidden = !tips.length || !listening;
+            if (!tips.length) return;
+            const label = document.createElement('strong');
+            label.textContent = `Tip for ${chord.name}: `;
+            el.replaceChildren(label, tips.join(' '));
+        }
+
         function setListenMessage(text) { document.getElementById('listenMessage').textContent = text; }
 
         function expectedNotes(chord) {
@@ -4448,10 +4638,14 @@
             if (!ok) { document.getElementById('listenInput').checked = false; return; }
             listening = true;
             listenTimeline = []; currentEval = null;
+            sessionScores = []; sessionByChord = new Map(); sessionStarted = Date.now();
             listenTimer = setInterval(listenTick, 60);
         }
 
         function stopListening() {
+            finalizeEval(currentEval); currentEval = null;
+            commitPracticeSession();
+            document.getElementById('listenTip').hidden = true;
             listening = false;
             clearInterval(listenTimer);
             if (!tunerOn) teardownInput();
@@ -4816,6 +5010,9 @@
             const score = result.heardAnything ? result.score : 0;
             chordScores.set(ev.key, score);
             sessionScores.push(score);
+            const name = ev.chord.name;
+            sessionByChord.set(name, [...(sessionByChord.get(name) || []), score]);
+            showListenTip(ev.chord, result);
             const el = document.getElementById(`chord-container-${ev.key}`);
             if (el) applyChordScore(el, score);
             const avg = Math.round(sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length);
@@ -4964,7 +5161,7 @@
         function pausePlayback() {
             isPlaying = false;
             clearPickingIndicator();
-            if (listening) { finalizeEval(currentEval); currentEval = null; listenTimeline = []; }
+            if (listening) { finalizeEval(currentEval); currentEval = null; listenTimeline = []; commitPracticeSession(); }
             const playBtn = document.getElementById('playBtn');
             if (playBtn) {
                 playBtn.innerText = "Play";
@@ -5032,6 +5229,7 @@
         loadShowFrequencies();
         loadShowPicking();
         buildTunerStrings();
+        renderPracticeHistory();
         loadLayout();
         loadDevStats();
         document.getElementById('resultsContainer').addEventListener('scroll', hideChordTooltip);

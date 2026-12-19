@@ -3,14 +3,14 @@
   "sessions": [
     {
       "started": "2026-12-18T09:36:00-07:00",
-      "updated": "2026-12-19T03:33:34-07:00",
+      "updated": "2026-12-19T03:36:16-07:00",
       "summary": "Chord fixes, all 24 keys, Makefile and tests, app/ layout and test server, chord box diagrams, PR previews, stats bar, common-move progressions, next-chord preview, shortcuts, clean tone, string frequencies, touch-friendly controls, usage chart, realistic guitar tones, listen and score, public-domain songs, songs and progressions views, song arpeggios, reference recordings, strum patterns and human feel, picking indicator, per-song tempo and style, compact settings bar, tuner",
-      "requests": 541,
+      "requests": 554,
       "tokens": {
-        "input": 1250,
-        "cacheWrite": 1735884,
-        "cacheRead": 220654847,
-        "output": 530139
+        "input": 1278,
+        "cacheWrite": 1757894,
+        "cacheRead": 227245443,
+        "output": 544764
       },
       "snapshots": [
         {
@@ -231,6 +231,17 @@
             "cacheWrite": 1735884,
             "cacheRead": 220654847,
             "output": 530139
+          }
+        },
+        {
+          "time": "2026-12-19T03:36:16-07:00",
+          "label": "Practice history and listening tips (#26)",
+          "requests": 554,
+          "tokens": {
+            "input": 1278,
+            "cacheWrite": 1757894,
+            "cacheRead": 227245443,
+            "output": 544764
           }
         }
       ]

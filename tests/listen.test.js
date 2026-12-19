@@ -206,3 +206,61 @@ test('tuner: median smoothing ignores one stray reading', () => {
     assert.equal(E.medianFreq([110, 110.2, 220, 109.9, 110.1]), 110.1);
     assert.equal(E.medianFreq([]), null);
 });
+
+// ---- Coaching tips and practice history ----
+const TP = (() => {
+    const c = {};
+    vm.createContext(c);
+    vm.runInContext(html.slice(html.indexOf('// ---------- Listening analysis'), html.indexOf('// ---------- End listening analysis')) +
+        '\nthis.api = { listenTips, addPracticeEntry, summarizePractice };', c);
+    return c.api;
+})();
+const TG = { name: 'G', frets: [3, 2, 0, 0, 0, 3] };
+const TC = { name: 'C', frets: [null, 3, 2, 0, 1, 0] };
+const TF = { name: 'F', frets: [1, 3, 3, 2, 1, 1] };
+const notesOf = (ch, names, missing = []) => ch.frets.map((f, s) => f === null ? null : { string: s, name: names[s], heard: !missing.includes(s) }).filter(Boolean);
+const tipsFor = (ch, names, missing, extras = []) => [...TP.listenTips({ heardAnything: true, notes: notesOf(ch, names, missing), extras }, ch)];
+
+test('tips: a clean chord gets none; silence asks to check the input', () => {
+    assert.deepEqual(tipsFor(TG, ['G', 'B', 'D', 'G', 'B', 'G'], []), []);
+    const t = [...TP.listenTips({ heardAnything: false, notes: [], extras: [] }, TG)];
+    assert.equal(t.length, 1); assert.match(t[0], /input level/);
+});
+
+test('tips: an open string muted by a finger, and a fretted note not pressed', () => {
+    const open = tipsFor(TG, ['G', 'B', 'D', 'G', 'B', 'G'], [4]);
+    assert.match(open[0], /open ② B string didn't ring: arch your fingers/);
+    const pressed = tipsFor(TC, [null, 'C', 'E', 'G', 'C', 'E'], [4]);
+    assert.match(pressed[0], /② B \(fret 1, C\) didn't ring clearly/);
+});
+
+test('tips: a barre that does not hold, a missing bass, a muted string hit, and wrong notes', () => {
+    assert.match(tipsFor(TF, ['F', 'C', 'F', 'A', 'C', 'F'], [4])[0], /barre at fret 1/);
+    const bass = tipsFor(TC, [null, 'C', 'E', 'G', 'C', 'E'], [1]);
+    assert.ok(bass.some(t => /bass note C is missing: start the strum on ⑤ A/.test(t)));
+    const muted = tipsFor(TC, [null, 'C', 'E', 'G', 'C', 'E'], [], ['E']);   // E also in the chord: not a muted-string hit
+    assert.ok(!muted.some(t => /You hit/.test(t)));
+    const D = { name: 'D', frets: [null, null, 0, 2, 3, 2] };
+    const hit = tipsFor(D, [null, null, 'D', 'A', 'D', 'F#'], [], ['E']);
+    assert.match(hit[0], /You hit the ⑥ low E string, which isn't in D: start the strum on ④ D/);
+    const wrong = tipsFor(TG, ['G', 'B', 'D', 'G', 'B', 'G'], [], ['C#']);
+    assert.match(wrong[0], /Wrong note C#/);
+    assert.ok(tipsFor(TG, ['G', 'B', 'D', 'G', 'B', 'G'], [0, 1, 2, 3, 4])[0].includes('Most strings'));
+    // never more than two
+    assert.ok(tipsFor(TC, [null, 'C', 'E', 'G', 'C', 'E'], [1, 4], ['C#', 'E']).length <= 2);
+});
+
+test('practice history: newest first, capped, summarized per song with a trend', () => {
+    let list = [];
+    list = [...TP.addPracticeEntry(list, { t: 1, title: 'Oh! Susanna', avg: 70 })];
+    list = [...TP.addPracticeEntry(list, { t: 2, title: 'C major progression', avg: 60 })];
+    list = [...TP.addPracticeEntry(list, { t: 3, title: 'Oh! Susanna', avg: 85 })];
+    assert.deepEqual(list.map(e => e.t), [3, 2, 1]);
+    const sum = JSON.parse(JSON.stringify(TP.summarizePractice(list)));
+    const su = sum.find(s => s.title === 'Oh! Susanna');
+    assert.deepEqual([su.sessions, su.best, su.latest, su.previous, su.trend], [2, 85, 85, 70, 1]);
+    assert.equal(sum.find(s => s.title === 'C major progression').trend, 0);
+    let big = [];
+    for (let i = 0; i < 250; i++) big = TP.addPracticeEntry(big, { t: i, title: 'x', avg: 50 }, 200);
+    assert.equal(big.length, 200); assert.equal(big[0].t, 249);
+});
